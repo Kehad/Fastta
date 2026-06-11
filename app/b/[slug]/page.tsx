@@ -154,7 +154,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
 
   const cartTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
   const hasMenu = menuItems.length > 0;
-  const categories = [...new Set(menuItems.map((m) => m.category ?? "Other"))];
+  const categories = Array.from(new Set(menuItems.map((m) => m.category ?? "Other")));
 
   const brand = "#7B61FF";
   const brandLight = "#F3F0FF";
