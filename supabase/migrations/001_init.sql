@@ -117,3 +117,13 @@ create policy "staff send messages"
 -- ─── Realtime ─────────────────────────────────────────────────────────────────
 alter publication supabase_realtime add table messages;
 alter publication supabase_realtime add table conversations;
+
+-- Allow customer messages (validated server-side via API route with session_token)
+create policy "customer send messages"
+  on messages for insert
+  with check (sender = 'customer');
+
+-- Allow anonymous conversation creation (validated server-side)
+create policy "customer create conversation"
+  on conversations for insert
+  with check (true);

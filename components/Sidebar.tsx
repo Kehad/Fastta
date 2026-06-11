@@ -4,11 +4,43 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navItems = [
-  { href: "/dashboard",          label: "Dashboard",      icon: "⊞" },
-  { href: "/dashboard",          label: "Messages",       icon: "✉" },
-  { href: "/dashboard/qr",       label: "QR Codes",       icon: "⬡" },
-  { href: "/dashboard/settings", label: "Settings",       icon: "⚙" },
+  {
+    section: "Overview",
+    items: [
+      { href: "/dashboard",           label: "Dashboard",   icon: <DashIcon /> },
+    ],
+  },
+  {
+    section: "Engage",
+    items: [
+      { href: "/dashboard/messages",  label: "Messages",    icon: <MsgIcon /> },
+      { href: "/dashboard/menu",      label: "Menu",        icon: <MenuIcon /> },
+      { href: "/dashboard/qr",        label: "QR Codes",    icon: <QRIcon /> },
+    ],
+  },
+  {
+    section: "Account",
+    items: [
+      { href: "/dashboard/settings",  label: "Settings",    icon: <SettingsIcon /> },
+    ],
+  },
 ];
+
+function DashIcon() {
+  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/></svg>;
+}
+function MsgIcon() {
+  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+}
+function MenuIcon() {
+  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M9 12h6M9 16h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>;
+}
+function QRIcon() {
+  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.8"/><path d="M14 14h2v2h-2zM18 14h3M14 18h2M18 18h3M18 21v-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>;
+}
+function SettingsIcon() {
+  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" strokeWidth="1.8"/></svg>;
+}
 
 interface SidebarProps {
   business: { name: string; type: string } | null;
@@ -17,78 +49,68 @@ interface SidebarProps {
 export default function Sidebar({ business }: SidebarProps) {
   const pathname = usePathname();
 
+  const isActive = (href: string) =>
+    href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+
   return (
-    <aside
-      className="flex flex-col"
-      style={{
-        width: "220px",
-        minWidth: "220px",
-        background: "var(--color-sidebar-bg)",
-        borderRight: "1px solid var(--color-border)",
-        padding: "24px 16px",
-      }}
-    >
+    <aside style={{
+      width: 220, minWidth: 220,
+      background: "var(--color-sidebar-bg)",
+      borderRight: "1px solid var(--color-border)",
+      display: "flex", flexDirection: "column",
+      padding: "20px 12px",
+    }}>
       {/* Logo */}
-      <div className="flex items-center gap-2 mb-8 px-2">
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            background: "var(--color-brand)",
-            borderRadius: 10,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <svg width="18" height="18" fill="none" viewBox="0 0 24 24">
-            <path d="M4 4h16v12H4V4zm0 12l4 4h8l4-4" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+      <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "0 8px", marginBottom: 28 }}>
+        <div style={{
+          width: 34, height: 34, background: "var(--color-brand)", borderRadius: 9,
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+              stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </div>
-        <span style={{ fontSize: 16, fontWeight: 600, color: "var(--color-text-primary)" }}>
-          Fastta
-        </span>
+        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.3px" }}>Fastta</span>
       </div>
 
-      {/* Nav */}
-      <nav className="flex flex-col gap-1 flex-1">
-        {navItems.map((item) => {
-          const active = pathname === item.href;
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "9px 12px",
-                borderRadius: 10,
-                fontSize: 14,
-                fontWeight: active ? 600 : 400,
-                color: active ? "var(--color-brand)" : "var(--color-text-secondary)",
-                background: active ? "var(--color-brand-light)" : "transparent",
-                borderLeft: active ? "3px solid var(--color-brand)" : "3px solid transparent",
-                textDecoration: "none",
-                transition: "all 0.15s",
-              }}
-            >
-              <span style={{ fontSize: 16 }}>{item.icon}</span>
-              {item.label}
-            </Link>
-          );
-        })}
+      {/* Nav sections */}
+      <nav style={{ flex: 1, display: "flex", flexDirection: "column", gap: 20 }}>
+        {navItems.map((section) => (
+          <div key={section.section}>
+            <div style={{
+              fontSize: 10, fontWeight: 700, color: "var(--color-text-tertiary)",
+              letterSpacing: "0.08em", padding: "0 10px", marginBottom: 4,
+              textTransform: "uppercase",
+            }}>{section.section}</div>
+            {section.items.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link key={item.href} href={item.href} style={{
+                  display: "flex", alignItems: "center", gap: 9,
+                  padding: "8px 10px", borderRadius: 9, fontSize: 13,
+                  fontWeight: active ? 600 : 400,
+                  color: active ? "var(--color-brand)" : "var(--color-text-secondary)",
+                  background: active ? "var(--color-brand-light)" : "transparent",
+                  borderLeft: active ? "3px solid var(--color-brand)" : "3px solid transparent",
+                  textDecoration: "none", transition: "all 0.12s",
+                  marginBottom: 2,
+                }}>
+                  <span style={{ opacity: active ? 1 : 0.7 }}>{item.icon}</span>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      {/* Business info at bottom */}
+      {/* Business pill */}
       {business && (
-        <div
-          style={{
-            borderTop: "1px solid var(--color-border)",
-            paddingTop: 14,
-            marginTop: 14,
-          }}
-        >
+        <div style={{
+          borderTop: "1px solid var(--color-border)", paddingTop: 14, marginTop: 8,
+          padding: "12px 10px 0",
+        }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)" }}>
             {business.name}
           </div>

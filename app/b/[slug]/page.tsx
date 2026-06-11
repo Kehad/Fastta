@@ -10,44 +10,65 @@ interface Message {
   created_at: string;
 }
 
-interface Props {
-  params: { slug: string };
+interface MenuItem {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  image_url: string | null;
+  category: string | null;
 }
 
-export default function CustomerChatPage({ params }: Props) {
+export default function CustomerChatPage({ params }: { params: { slug: string } }) {
   const [name, setName] = useState("");
   const [tableNumber, setTableNumber] = useState("");
   const [started, setStarted] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [location, setLocation] = useState<{ name: string; businesses: { name: string } } | null>(null);
+  const [bizName, setBizName] = useState("");
+  const [locName, setLocName] = useState("");
+  const [bizType, setBizType] = useState("");
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [tab, setTab] = useState<"chat" | "menu">("chat");
+  const [cart, setCart] = useState<{ item: MenuItem; qty: number }[]>([]);
+  const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const supabase = createClient();
 
   useEffect(() => {
-    // Load location info
+    // Load location + business info
     supabase
       .from("locations")
-      .select("name, businesses(name)")
+      .select("name, businesses(name, type)")
       .eq("slug", params.slug)
       .single()
-      .then(({ data }) => setLocation(data as any));
+      .then(({ data }) => {
+        if (data) {
+          setLocName(data.name);
+          const biz = data.businesses as any;
+          setBizName(biz?.name ?? "");
+          setBizType(biz?.type ?? "");
+        }
+      });
+
+    // Load menu items
+    supabase
+      .from("menu_items")
+      .select("*")
+      .eq("location_slug", params.slug)
+      .eq("available", true)
+      .order("category")
+      .then(({ data }) => setMenuItems(data ?? []));
 
     // Restore session
-    const token = sessionStorage.getItem(`fastta_token_${params.slug}`);
-    if (token) {
-      supabase
-        .from("conversations")
-        .select("id")
-        .eq("session_token", token)
-        .single()
-        .then(({ data }) => {
-          if (data) {
-            setConversationId(data.id);
-            setStarted(true);
-          }
-        });
+    const savedToken = sessionStorage.getItem(`fastta_token_${params.slug}`);
+    const savedConvId = sessionStorage.getItem(`fastta_conv_${params.slug}`);
+    if (savedToken && savedConvId) {
+      setSessionToken(savedToken);
+      setConversationId(savedConvId);
+      setStarted(true);
     }
   }, [params.slug]);
 
@@ -62,19 +83,20 @@ export default function CustomerChatPage({ params }: Props) {
       .order("created_at")
       .then(({ data }) => setMessages(data ?? []));
 
-    // Realtime
+    // Realtime subscription
     const channel = supabase
       .channel(`customer_conv_${conversationId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        (payload) => setMessages((prev) => [...prev, payload.new as Message])
-      )
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${conversationId}`,
+      }, (payload) => {
+        setMessages((prev) => {
+          if (prev.find((m) => m.id === payload.new.id)) return prev;
+          return [...prev, payload.new as Message];
+        });
+      })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
@@ -85,206 +107,125 @@ export default function CustomerChatPage({ params }: Props) {
   }, [messages]);
 
   const startChat = async () => {
-    const token = crypto.randomUUID();
-
-    // Get location id
-    const { data: loc } = await supabase
-      .from("locations")
-      .select("id")
-      .eq("slug", params.slug)
-      .single();
-
-    if (!loc) return;
-
-    const { data: conv } = await supabase
-      .from("conversations")
-      .insert({
-        location_id: loc.id,
-        customer_name: name.trim() || null,
-        table_number: tableNumber.trim() || null,
-        session_token: token,
-        status: "open",
-      })
-      .select()
-      .single();
-
-    if (conv) {
-      sessionStorage.setItem(`fastta_token_${params.slug}`, token);
-      setConversationId(conv.id);
+    const res = await fetch("/api/conversation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: params.slug, customer_name: name, table_number: tableNumber }),
+    });
+    const data = await res.json();
+    if (data.conversation_id) {
+      sessionStorage.setItem(`fastta_token_${params.slug}`, data.session_token);
+      sessionStorage.setItem(`fastta_conv_${params.slug}`, data.conversation_id);
+      setSessionToken(data.session_token);
+      setConversationId(data.conversation_id);
       setStarted(true);
     }
   };
 
-  const sendMessage = async () => {
-    if (!input.trim() || !conversationId) return;
-    const body = input.trim();
+  const sendMessage = async (text?: string) => {
+    const body = text ?? input.trim();
+    if (!body || !conversationId || !sessionToken || sending) return;
+    setSending(true);
     setInput("");
-
-    await supabase.from("messages").insert({
-      conversation_id: conversationId,
-      sender: "customer",
-      body,
+    await fetch("/api/message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversation_id: conversationId, body, session_token: sessionToken }),
     });
-
-    await supabase
-      .from("conversations")
-      .update({ last_message_at: new Date().toISOString() })
-      .eq("id", conversationId);
+    setSending(false);
   };
 
-  const bizName = (location as any)?.businesses?.name ?? "Us";
-  const locName = location?.name ?? "";
+  const addToCart = (item: MenuItem) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.item.id === item.id);
+      if (existing) return prev.map((c) => c.item.id === item.id ? { ...c, qty: c.qty + 1 } : c);
+      return [...prev, { item, qty: 1 }];
+    });
+  };
+
+  const placeOrder = async () => {
+    if (cart.length === 0 || !conversationId) return;
+    const orderText = "🛒 Order:\n" + cart.map((c) => `• ${c.item.name} x${c.qty} — ₦${(c.item.price * c.qty).toLocaleString()}`).join("\n")
+      + `\n\nTotal: ₦${cart.reduce((s, c) => s + c.item.price * c.qty, 0).toLocaleString()}`;
+    await sendMessage(orderText);
+    setCart([]);
+    setTab("chat");
+  };
+
+  const cartTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
+  const hasMenu = menuItems.length > 0;
+  const categories = [...new Set(menuItems.map((m) => m.category ?? "Other"))];
+
+  const brand = "#7B61FF";
+  const brandLight = "#F3F0FF";
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--color-page-bg)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 420,
-          background: "white",
-          borderRadius: 20,
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          height: "90vh",
-          maxHeight: 700,
-          boxShadow: "0 4px 32px rgba(123,97,255,0.10)",
-        }}
-      >
+    <div style={{ minHeight: "100vh", background: "#F7F6FF", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
+      <div style={{ width: "100%", maxWidth: 420, background: "white", borderRadius: 20, overflow: "hidden", display: "flex", flexDirection: "column", height: "92vh", maxHeight: 720, boxShadow: "0 8px 40px rgba(123,97,255,0.13)" }}>
+
         {/* Header */}
-        <div
-          style={{
-            padding: "18px 20px",
-            background: "var(--color-brand)",
-            color: "white",
-            textAlign: "center",
-          }}
-        >
-          <div style={{ fontSize: 17, fontWeight: 700 }}>{bizName}</div>
-          {locName && (
-            <div style={{ fontSize: 12, opacity: 0.85, marginTop: 3 }}>
-              📍 {locName}
-            </div>
-          )}
+        <div style={{ padding: "16px 20px", background: brand, color: "white" }}>
+          <div style={{ fontSize: 17, fontWeight: 700 }}>{bizName || "Fastta"}</div>
+          {locName && <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>📍 {locName}</div>}
         </div>
+
+        {/* Tabs — only show if menu exists */}
+        {started && hasMenu && (
+          <div style={{ display: "flex", borderBottom: "1px solid #EBEBF5" }}>
+            {(["chat", "menu"] as const).map((t) => (
+              <button key={t} onClick={() => setTab(t)} style={{
+                flex: 1, padding: "11px 0", border: "none", cursor: "pointer",
+                fontSize: 13, fontWeight: 600,
+                background: "white",
+                color: tab === t ? brand : "#6B6B8A",
+                borderBottom: `2px solid ${tab === t ? brand : "transparent"}`,
+              }}>
+                {t === "chat" ? "💬 Chat" : `🍽️ Menu${cart.length > 0 ? ` (${cart.length})` : ""}`}
+              </button>
+            ))}
+          </div>
+        )}
 
         {!started ? (
           /* Pre-chat form */
           <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
-            <div
-              style={{
-                background: "var(--color-brand-light)",
-                borderRadius: 12,
-                padding: "14px 16px",
-                fontSize: 13,
-                color: "var(--color-brand)",
-                lineHeight: 1.6,
-              }}
-            >
-              👋 Hi! Chat with us directly — no app needed. Ask questions or request service.
+            <div style={{ background: brandLight, borderRadius: 12, padding: "14px 16px", fontSize: 13, color: brand, lineHeight: 1.6 }}>
+              👋 Chat with us directly — no app needed.
             </div>
-
-            <div>
-              <label style={{ fontSize: 12, color: "var(--color-text-secondary)", display: "block", marginBottom: 5 }}>
-                Your name (optional)
-              </label>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Amara"
-                style={{
-                  width: "100%",
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  border: "1px solid var(--color-border)",
-                  fontSize: 14,
-                  outline: "none",
-                  color: "var(--color-text-primary)",
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: 12, color: "var(--color-text-secondary)", display: "block", marginBottom: 5 }}>
-                Table number (optional)
-              </label>
-              <input
-                value={tableNumber}
-                onChange={(e) => setTableNumber(e.target.value)}
-                placeholder="e.g. 4"
-                style={{
-                  width: "100%",
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  border: "1px solid var(--color-border)",
-                  fontSize: 14,
-                  outline: "none",
-                  color: "var(--color-text-primary)",
-                }}
-              />
-            </div>
-
-            <button
-              onClick={startChat}
-              style={{
-                marginTop: "auto",
-                padding: "13px",
-                borderRadius: 12,
-                background: "var(--color-brand)",
-                color: "white",
-                border: "none",
-                fontSize: 15,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
+            {[
+              { label: "Your name (optional)", value: name, set: setName, placeholder: "e.g. Amara" },
+              { label: "Table number (optional)", value: tableNumber, set: setTableNumber, placeholder: "e.g. 4" },
+            ].map((f) => (
+              <div key={f.label}>
+                <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>{f.label}</label>
+                <input value={f.value} onChange={(e) => f.set(e.target.value)}
+                  placeholder={f.placeholder}
+                  style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+              </div>
+            ))}
+            <button onClick={startChat} style={{ marginTop: "auto", padding: 13, borderRadius: 12, background: brand, color: "white", border: "none", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
               Start chatting →
             </button>
           </div>
-        ) : (
+
+        ) : tab === "chat" ? (
           /* Chat view */
           <>
-            <div style={{ flex: 1, overflowY: "auto", padding: "20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ flex: 1, overflowY: "auto", padding: "16px", display: "flex", flexDirection: "column", gap: 10 }}>
               {messages.length === 0 && (
-                <div style={{ textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13, marginTop: 24 }}>
-                  Send a message to get started
-                </div>
+                <div style={{ textAlign: "center", color: "#A0A0BC", fontSize: 13, marginTop: 24 }}>Send a message to get started</div>
               )}
               {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: msg.sender === "customer" ? "flex-end" : "flex-start",
-                    gap: 3,
-                  }}
-                >
-                  <div
-                    style={{
-                      maxWidth: "75%",
-                      padding: "10px 14px",
-                      borderRadius: 14,
-                      borderBottomLeftRadius: msg.sender === "staff" ? 4 : 14,
-                      borderBottomRightRadius: msg.sender === "customer" ? 4 : 14,
-                      background: msg.sender === "customer" ? "var(--color-brand)" : "var(--color-bubble-in)",
-                      color: msg.sender === "customer" ? "white" : "var(--color-bubble-text)",
-                      fontSize: 14,
-                      lineHeight: 1.55,
-                    }}
-                  >
-                    {msg.body}
-                  </div>
-                  <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>
+                <div key={msg.id} style={{ display: "flex", flexDirection: "column", alignItems: msg.sender === "customer" ? "flex-end" : "flex-start", gap: 3 }}>
+                  <div style={{
+                    maxWidth: "78%", padding: "10px 14px", borderRadius: 14,
+                    borderBottomLeftRadius: msg.sender === "staff" ? 3 : 14,
+                    borderBottomRightRadius: msg.sender === "customer" ? 3 : 14,
+                    background: msg.sender === "customer" ? brand : "#EBEBF5",
+                    color: msg.sender === "customer" ? "white" : "#1A1A2E",
+                    fontSize: 14, lineHeight: 1.55, whiteSpace: "pre-wrap",
+                  }}>{msg.body}</div>
+                  <span style={{ fontSize: 10, color: "#A0A0BC" }}>
                     {msg.sender === "staff" ? `${bizName} · ` : ""}
                     {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </span>
@@ -292,51 +233,71 @@ export default function CustomerChatPage({ params }: Props) {
               ))}
               <div ref={bottomRef} />
             </div>
-
-            {/* Input */}
-            <div
-              style={{
-                padding: "12px 16px",
-                borderTop: "1px solid var(--color-border)",
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-              }}
-            >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
+            <div style={{ padding: "12px 16px", borderTop: "1px solid #EBEBF5", display: "flex", gap: 10, alignItems: "center" }}>
+              <input value={input} onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") sendMessage(); }}
                 placeholder="type a message"
-                style={{
-                  flex: 1,
-                  border: "none",
-                  outline: "none",
-                  fontSize: 14,
-                  color: "var(--color-text-primary)",
-                  background: "transparent",
-                }}
-              />
-              <button
-                onClick={sendMessage}
-                aria-label="Send"
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--color-brand)",
-                  padding: 4,
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
-                  <path d="M22 2L11 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
+                style={{ flex: 1, border: "none", outline: "none", fontSize: 14, color: "#1A1A2E", background: "transparent" }} />
+              <button onClick={() => sendMessage()} disabled={sending} aria-label="Send"
+                style={{ background: "none", border: "none", cursor: "pointer", color: brand, padding: 4, display: "flex", alignItems: "center", opacity: sending ? 0.5 : 1 }}>
+                <svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M22 2L11 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
               </button>
             </div>
           </>
+
+        ) : (
+          /* Menu view */
+          <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column" }}>
+            <div style={{ flex: 1, overflowY: "auto", padding: "12px 14px" }}>
+              {categories.map((cat) => (
+                <div key={cat} style={{ marginBottom: 20 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#A0A0BC", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>{cat}</div>
+                  {menuItems.filter((m) => (m.category ?? "Other") === cat).map((item) => {
+                    const inCart = cart.find((c) => c.item.id === item.id);
+                    return (
+                      <div key={item.id} style={{ display: "flex", gap: 10, marginBottom: 10, background: "#FAFAFA", borderRadius: 12, padding: 12, border: "1px solid #EBEBF5" }}>
+                        {item.image_url && (
+                          <img src={item.image_url} alt={item.name} style={{ width: 60, height: 60, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
+                        )}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600 }}>{item.name}</div>
+                          {item.description && <div style={{ fontSize: 11, color: "#6B6B8A", marginTop: 2, lineHeight: 1.4 }}>{item.description}</div>}
+                          <div style={{ fontSize: 13, fontWeight: 700, color: brand, marginTop: 4 }}>₦{item.price.toLocaleString()}</div>
+                        </div>
+                        <button onClick={() => addToCart(item)} style={{
+                          alignSelf: "center", width: 28, height: 28, borderRadius: "50%",
+                          background: inCart ? brand : brandLight,
+                          color: inCart ? "white" : brand,
+                          border: "none", cursor: "pointer", fontSize: 18, fontWeight: 700,
+                          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+                        }}>+</button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            {/* Cart bar */}
+            {cart.length > 0 && (
+              <div style={{ padding: "12px 14px", borderTop: "1px solid #EBEBF5", background: "white" }}>
+                <div style={{ marginBottom: 8 }}>
+                  {cart.map((c) => (
+                    <div key={c.item.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6B6B8A", marginBottom: 4 }}>
+                      <span>{c.item.name} x{c.qty}</span>
+                      <span>₦{(c.item.price * c.qty).toLocaleString()}</span>
+                    </div>
+                  ))}
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 700, borderTop: "1px solid #EBEBF5", paddingTop: 8, marginTop: 4 }}>
+                    <span>Total</span><span style={{ color: brand }}>₦{cartTotal.toLocaleString()}</span>
+                  </div>
+                </div>
+                <button onClick={placeOrder} style={{ width: "100%", padding: "11px", borderRadius: 10, background: brand, color: "white", border: "none", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+                  Send order to staff →
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import InboxClient from "@/components/InboxClient";
+import Link from "next/link";
 
 export default async function DashboardPage() {
   const supabase = createClient();
@@ -13,16 +13,164 @@ export default async function DashboardPage() {
 
   const { data: conversations } = await supabase
     .from("conversations")
-    .select(`
-      *,
-      locations ( name, business_id )
-    `)
+    .select("id, status, created_at, last_message_at, customer_name, table_number, locations(name)")
     .order("last_message_at", { ascending: false });
 
+  const { data: locations } = await supabase
+    .from("locations")
+    .select("id, name")
+    .eq("business_id", business?.id);
+
+  const { data: messages } = await supabase
+    .from("messages")
+    .select("id, created_at, sender")
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  const total = conversations?.length ?? 0;
+  const open = conversations?.filter((c) => c.status === "open").length ?? 0;
+  const today = conversations?.filter((c) => {
+    const d = new Date(c.created_at);
+    const now = new Date();
+    return d.toDateString() === now.toDateString();
+  }).length ?? 0;
+  const totalMsgs = messages?.length ?? 0;
+
+  const recent = conversations?.slice(0, 5) ?? [];
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const firstName = user?.email?.split("@")[0] ?? "there";
+
   return (
-    <InboxClient
-      businessId={business?.id ?? null}
-      initialConversations={conversations ?? []}
-    />
+    <div style={{ padding: 32, overflowY: "auto", height: "100%" }}>
+      {/* Greeting */}
+      <div style={{ marginBottom: 28 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--color-text-primary)", letterSpacing: "-0.4px" }}>
+          {greeting}, {firstName} 👋
+        </h1>
+        <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginTop: 4 }}>
+          Here's what's happening with {business?.name ?? "your business"} today.
+        </p>
+      </div>
+
+      {/* Stat cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14, marginBottom: 28 }}>
+        {[
+          { label: "Open conversations", value: open, color: "#7B61FF", bg: "#F3F0FF", icon: "💬" },
+          { label: "New today", value: today, color: "#0EA66B", bg: "#E6F9F2", icon: "📅" },
+          { label: "Total conversations", value: total, color: "#185FA5", bg: "#E6F1FB", icon: "📊" },
+          { label: "Total messages", value: totalMsgs, color: "#854F0B", bg: "#FAEEDA", icon: "✉️" },
+          { label: "Locations", value: locations?.length ?? 0, color: "#993556", bg: "#FBEAF0", icon: "📍" },
+        ].map((stat) => (
+          <div key={stat.label} style={{
+            background: "white", borderRadius: 14, padding: "18px 18px",
+            border: "1px solid var(--color-border)",
+          }}>
+            <div style={{ fontSize: 22, marginBottom: 8 }}>{stat.icon}</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: stat.color, letterSpacing: "-0.5px" }}>
+              {stat.value}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginTop: 4 }}>
+              {stat.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Two-column row */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 28 }}>
+
+        {/* Recent conversations */}
+        <div style={{ background: "white", borderRadius: 14, border: "1px solid var(--color-border)", overflow: "hidden" }}>
+          <div style={{ padding: "16px 18px", borderBottom: "1px solid var(--color-border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>Recent conversations</div>
+            <Link href="/dashboard/messages" style={{ fontSize: 12, color: "var(--color-brand)", textDecoration: "none", fontWeight: 500 }}>View all →</Link>
+          </div>
+          {recent.length === 0 ? (
+            <div style={{ padding: 24, textAlign: "center", fontSize: 13, color: "var(--color-text-tertiary)" }}>
+              No conversations yet. Share your QR code to get started.
+            </div>
+          ) : (
+            recent.map((c: any) => (
+              <div key={c.id} style={{
+                display: "flex", alignItems: "center", gap: 10,
+                padding: "11px 18px", borderBottom: "1px solid var(--color-border)",
+              }}>
+                <div style={{
+                  width: 34, height: 34, borderRadius: 10, background: "var(--color-brand-light)",
+                  color: "var(--color-brand)", display: "flex", alignItems: "center",
+                  justifyContent: "center", fontSize: 12, fontWeight: 700, flexShrink: 0,
+                }}>
+                  {(c.customer_name ?? "C")[0].toUpperCase()}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--color-text-primary)" }}>
+                    {c.customer_name ?? "Customer"}
+                    {c.table_number && <span style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginLeft: 6 }}>Table {c.table_number}</span>}
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>
+                    {(c.locations as any)?.name ?? "—"}
+                  </div>
+                </div>
+                <span style={{
+                  fontSize: 10, fontWeight: 600, padding: "3px 8px", borderRadius: 20,
+                  background: c.status === "open" ? "#E6F9F2" : "#F3F3FA",
+                  color: c.status === "open" ? "#0EA66B" : "#6B6B8A",
+                }}>
+                  {c.status}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Quick actions */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ background: "white", borderRadius: 14, border: "1px solid var(--color-border)", padding: "16px 18px" }}>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>Quick actions</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {[
+                { href: "/dashboard/messages", label: "Open inbox", icon: "💬", desc: `${open} open conversation${open !== 1 ? "s" : ""}` },
+                { href: "/dashboard/qr", label: "Manage QR codes", icon: "⬡", desc: `${locations?.length ?? 0} location${(locations?.length ?? 0) !== 1 ? "s" : ""}` },
+                { href: "/dashboard/menu", label: "Update menu", icon: "🍽️", desc: "Add items & prices" },
+              ].map((action) => (
+                <Link key={action.href} href={action.href} style={{
+                  display: "flex", alignItems: "center", gap: 12, padding: "10px 12px",
+                  borderRadius: 10, background: "var(--color-brand-light)", textDecoration: "none",
+                  border: "1px solid #E5DEFF", transition: "background 0.12s",
+                }}>
+                  <span style={{ fontSize: 18 }}>{action.icon}</span>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--color-brand)" }}>{action.label}</div>
+                    <div style={{ fontSize: 11, color: "var(--color-text-secondary)" }}>{action.desc}</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Setup checklist */}
+          <div style={{ background: "white", borderRadius: 14, border: "1px solid var(--color-border)", padding: "16px 18px" }}>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>Setup checklist</div>
+            {[
+              { label: "Business registered", done: !!business },
+              { label: "First location created", done: (locations?.length ?? 0) > 0 },
+              { label: "QR code downloaded", done: false },
+              { label: "First message received", done: total > 0 },
+            ].map((item) => (
+              <div key={item.label} style={{
+                display: "flex", alignItems: "center", gap: 9,
+                padding: "7px 0", borderBottom: "1px solid var(--color-border)",
+                fontSize: 12, color: item.done ? "var(--color-text-primary)" : "var(--color-text-secondary)",
+              }}>
+                <span style={{ fontSize: 14 }}>{item.done ? "✅" : "⭕"}</span>
+                {item.label}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
