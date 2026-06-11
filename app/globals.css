@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* ── Reference image color system ── */
+  --color-page-bg:      #E8E8F0;   /* outer canvas — light blue-gray */
+  --color-shell-bg:     #FFFFFF;   /* app shell card */
+  --color-sidebar-bg:   #FFFFFF;   /* left nav */
+  --color-panel-bg:     #FFFFFF;   /* conversation list panel */
+  --color-chat-bg:      #FFFFFF;   /* chat area */
+
+  --color-brand:        #7B61FF;   /* primary purple — nav active, send btn, icons */
+  --color-brand-light:  #F3F0FF;   /* nav active background tint */
+  --color-brand-border: #7B61FF;   /* active nav left border */
+
+  --color-bubble-in:    #EBEBF5;   /* received message bubble */
+  --color-bubble-out:   #EBEBF5;   /* sent message bubble (ref image uses same color) */
+  --color-bubble-text:  #1A1A2E;   /* bubble text */
+
+  --color-text-primary:   #1A1A2E;
+  --color-text-secondary: #6B6B8A;
+  --color-text-tertiary:  #A0A0BC;
+
+  --color-border:       #EBEBF5;   /* subtle dividers */
+  --color-search-bg:    #F3F3FA;   /* search input background */
+  --color-active-bg:    #F3F0FF;   /* active list row tint */
+
+  --color-online:       #22C55E;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--color-page-bg);
+  color: var(--color-text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: #D1D1E8; border-radius: 2px; }
+::-webkit-scrollbar-track { background: transparent; }

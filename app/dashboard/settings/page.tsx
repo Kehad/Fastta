@@ -1,0 +1,40 @@
+import { createClient } from "@/lib/supabase/server";
+
+export default async function SettingsPage() {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("*")
+    .eq("owner_id", user!.id)
+    .single();
+
+  return (
+    <div style={{ padding: 32, maxWidth: 560 }}>
+      <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 24, color: "var(--color-text-primary)" }}>Settings</h1>
+
+      <div style={{ background: "white", border: "1px solid var(--color-border)", borderRadius: 16, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--color-text-primary)" }}>Business info</div>
+        {[
+          { label: "Business name", value: business?.name },
+          { label: "Business type", value: business?.type },
+          { label: "Owner email", value: user?.email },
+        ].map((row) => (
+          <div key={row.label} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--color-border)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>{row.label}</span>
+            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--color-text-primary)" }}>{row.value}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ background: "white", border: "1px solid var(--color-border)", borderRadius: 16, padding: 24 }}>
+        <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 12, color: "var(--color-text-primary)" }}>Coming in V2</div>
+        {["Staff assignment", "Multiple agents", "Conversation status (Open / In Progress / Resolved)", "Email notifications"].map((item) => (
+          <div key={item} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", fontSize: 13, color: "var(--color-text-secondary)" }}>
+            <span style={{ color: "var(--color-brand)" }}>◦</span> {item}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

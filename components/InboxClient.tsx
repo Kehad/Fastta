@@ -1,0 +1,359 @@
+"use client";
+
+import { useState } from "react";
+import { useConversations } from "@/hooks/useConversations";
+import { useMessages } from "@/hooks/useMessages";
+import { createClient } from "@/lib/supabase/client";
+
+interface Conversation {
+  id: string;
+  customer_name: string | null;
+  table_number: string | null;
+  status: string;
+  last_message_at: string;
+  locations?: { name: string };
+}
+
+interface Props {
+  businessId: string | null;
+  initialConversations: Conversation[];
+}
+
+function timeAgo(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "now";
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  return `${Math.floor(h / 24)}d`;
+}
+
+function initials(name: string | null) {
+  if (!name) return "?";
+  return name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+}
+
+const AVATAR_COLORS = [
+  { bg: "#F3F0FF", fg: "#7B61FF" },
+  { bg: "#E1F5EE", fg: "#0F6E56" },
+  { bg: "#E6F1FB", fg: "#185FA5" },
+  { bg: "#FAEEDA", fg: "#854F0B" },
+  { bg: "#FBEAF0", fg: "#993556" },
+];
+
+export default function InboxClient({ businessId, initialConversations }: Props) {
+  const [activeId, setActiveId] = useState<string | null>(
+    initialConversations[0]?.id ?? null
+  );
+  const [replyText, setReplyText] = useState("");
+  const [search, setSearch] = useState("");
+
+  const { conversations } = useConversations(businessId);
+  const allConvs = conversations.length ? conversations : initialConversations;
+  const messages = useMessages(activeId);
+  const supabase = createClient();
+
+  const filtered = allConvs.filter((c) => {
+    const name = c.customer_name ?? "Customer";
+    return name.toLowerCase().includes(search.toLowerCase());
+  });
+
+  const active = allConvs.find((c) => c.id === activeId) ?? null;
+
+  const sendReply = async () => {
+    if (!replyText.trim() || !activeId) return;
+    await supabase.from("messages").insert({
+      conversation_id: activeId,
+      sender: "staff",
+      body: replyText.trim(),
+    });
+    await supabase
+      .from("conversations")
+      .update({ last_message_at: new Date().toISOString() })
+      .eq("id", activeId);
+    setReplyText("");
+  };
+
+  return (
+    <div style={{ display: "flex", height: "100%", overflow: "hidden" }}>
+      {/* ── Conversation list ─────────────────────────────────── */}
+      <div
+        style={{
+          width: 300,
+          minWidth: 300,
+          borderRight: "1px solid var(--color-border)",
+          display: "flex",
+          flexDirection: "column",
+          background: "var(--color-panel-bg)",
+        }}
+      >
+        {/* Search */}
+        <div style={{ padding: "16px 16px 10px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              background: "var(--color-search-bg)",
+              borderRadius: 24,
+              padding: "8px 14px",
+            }}
+          >
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" stroke="#A0A0BC" strokeWidth="1.8"/>
+              <path d="M16.5 16.5L21 21" stroke="#A0A0BC" strokeWidth="1.8" strokeLinecap="round"/>
+            </svg>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search here"
+              style={{
+                border: "none",
+                background: "transparent",
+                outline: "none",
+                fontSize: 13,
+                color: "var(--color-text-primary)",
+                width: "100%",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* List */}
+        <div style={{ flex: 1, overflowY: "auto" }}>
+          {filtered.length === 0 && (
+            <div style={{ padding: 24, textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 }}>
+              No conversations yet
+            </div>
+          )}
+          {filtered.map((conv, i) => {
+            const col = AVATAR_COLORS[i % AVATAR_COLORS.length];
+            const name = conv.customer_name ?? `Customer`;
+            const tag = conv.table_number
+              ? `Table ${conv.table_number}`
+              : conv.locations?.name ?? "Walk-in";
+            const isActive = conv.id === activeId;
+            return (
+              <div
+                key={conv.id}
+                onClick={() => setActiveId(conv.id)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "12px 16px",
+                  cursor: "pointer",
+                  background: isActive ? "var(--color-active-bg)" : "transparent",
+                  borderBottom: "1px solid var(--color-border)",
+                  transition: "background 0.12s",
+                }}
+              >
+                {/* Avatar */}
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 12,
+                    background: col.bg,
+                    color: col.fg,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    flexShrink: 0,
+                  }}
+                >
+                  {initials(name)}
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: "var(--color-text-primary)" }}>
+                      {name}
+                    </span>
+                    <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>
+                      {timeAgo(conv.last_message_at)}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginTop: 1 }}>
+                    {tag}
+                  </div>
+                  <div style={{
+                    fontSize: 12,
+                    color: "var(--color-text-tertiary)",
+                    marginTop: 2,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}>
+                    Tap to open conversation
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Chat window ───────────────────────────────────────── */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+        {active ? (
+          <>
+            {/* Chat header */}
+            <div
+              style={{
+                padding: "14px 24px",
+                borderBottom: "1px solid var(--color-border)",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+              }}
+            >
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  background: "var(--color-brand-light)",
+                  color: "var(--color-brand)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                {initials(active.customer_name)}
+              </div>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>
+                  {active.customer_name ?? "Customer"}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 2 }}>
+                  <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#22C55E" }} />
+                  <span style={{ fontSize: 12, color: "#22C55E" }}>Active now</span>
+                </div>
+              </div>
+              <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+                <span
+                  style={{
+                    fontSize: 11,
+                    padding: "4px 10px",
+                    borderRadius: 20,
+                    background: active.status === "open" ? "#F0FDF4" : "#F3F3FA",
+                    color: active.status === "open" ? "#16A34A" : "#6B6B8A",
+                    border: `1px solid ${active.status === "open" ? "#BBF7D0" : "#E2E2F0"}`,
+                    fontWeight: 500,
+                  }}
+                >
+                  {active.status === "open" ? "Open" : "Resolved"}
+                </span>
+              </div>
+            </div>
+
+            {/* Messages */}
+            <div
+              style={{
+                flex: 1,
+                overflowY: "auto",
+                padding: "24px",
+                display: "flex",
+                flexDirection: "column",
+                gap: 16,
+              }}
+            >
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: msg.sender === "staff" ? "flex-end" : "flex-start",
+                    gap: 4,
+                  }}
+                >
+                  <div
+                    style={{
+                      maxWidth: "60%",
+                      padding: "10px 14px",
+                      borderRadius: 14,
+                      borderBottomLeftRadius: msg.sender === "customer" ? 4 : 14,
+                      borderBottomRightRadius: msg.sender === "staff" ? 4 : 14,
+                      background: "var(--color-bubble-in)",
+                      color: "var(--color-bubble-text)",
+                      fontSize: 14,
+                      lineHeight: 1.55,
+                    }}
+                  >
+                    {msg.body}
+                  </div>
+                  <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>
+                    {new Date(msg.created_at).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Reply bar */}
+            <div
+              style={{
+                padding: "14px 24px",
+                borderTop: "1px solid var(--color-border)",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+              }}
+            >
+              <input
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendReply();
+                  }
+                }}
+                placeholder="type a message"
+                style={{
+                  flex: 1,
+                  border: "none",
+                  outline: "none",
+                  fontSize: 14,
+                  color: "var(--color-text-primary)",
+                  background: "transparent",
+                }}
+              />
+              <button
+                onClick={sendReply}
+                aria-label="Send"
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "var(--color-brand)",
+                  padding: 4,
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+                  <path d="M22 2L11 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </>
+        ) : (
+          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-text-tertiary)", fontSize: 14 }}>
+            Select a conversation to start
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
