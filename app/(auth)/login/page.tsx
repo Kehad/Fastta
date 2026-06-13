@@ -115,8 +115,9 @@ export default function LoginPage() {
       </div>
 
       {/* Right Column - Image */}
-      <div style={{ flex: 1, display: "none", background: "#111", position: "relative" }} className="image-column">
+      <div style={{ flex: 1, background: "#111", position: "relative" }} className="image-column">
         <style dangerouslySetInnerHTML={{ __html: `
+          .image-column { display: none !important; }
           @media (min-width: 900px) {
             .image-column { display: flex !important; }
           }
