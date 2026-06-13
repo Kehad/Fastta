@@ -29,7 +29,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [locName, setLocName] = useState("");
   const [bizType, setBizType] = useState("");
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [tab, setTab] = useState<"chat" | "menu">("chat");
+  const [tab, setTab] = useState<"chat" | "menu">("menu");
   const [cart, setCart] = useState<{ item: MenuItem; qty: number }[]>([]);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -212,7 +212,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
         {/* Tabs — only show if menu exists */}
         {started && hasMenu && (
           <div style={{ display: "flex", borderBottom: "1px solid #EBEBF5" }}>
-            {(["chat", "menu"] as const).map((t) => (
+            {(["menu", "chat"] as const).map((t) => (
               <button key={t} onClick={() => setTab(t)} style={{
                 flex: 1, padding: "11px 0", border: "none", cursor: "pointer",
                 fontSize: 13, fontWeight: 600,
@@ -244,7 +244,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
               </div>
             ))}
             <button onClick={startChat} style={{ marginTop: "auto", padding: 13, borderRadius: 12, background: brand, color: "white", border: "none", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
-              Start chatting →
+              Get Started →
             </button>
           </div>
 

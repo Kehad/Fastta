@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import OrdersTable from "@/components/OrdersTable";
+import LaunchWidgetButton from "@/components/LaunchWidgetButton";
 
 export default async function OrdersPage() {
   const supabase = createClient();
@@ -26,6 +27,7 @@ export default async function OrdersPage() {
             Manage your incoming orders and status
           </p>
         </div>
+        <LaunchWidgetButton />
       </div>
       <div className="flex-1 overflow-auto p-6">
         <OrdersTable businessId={business.id} />
