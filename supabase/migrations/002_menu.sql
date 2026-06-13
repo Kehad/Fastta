@@ -18,6 +18,7 @@ create index if not exists idx_menu_items_location  on menu_items(location_slug)
 alter table menu_items enable row level security;
 
 -- Business owner can manage their menu
+drop policy if exists "owner manages menu" on menu_items;
 create policy "owner manages menu"
   on menu_items for all
   using (
@@ -27,6 +28,7 @@ create policy "owner manages menu"
   );
 
 -- Anyone (customers) can read available items
+drop policy if exists "public read menu" on menu_items;
 create policy "public read menu"
   on menu_items for select
   using (available = true);
