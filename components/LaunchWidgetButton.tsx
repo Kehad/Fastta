@@ -4,8 +4,8 @@ export default function LaunchWidgetButton() {
   return (
     <button 
       onClick={() => {
-        const w = window.screen.width / 2; // Half screen width
-        const h = window.screen.height; // Full height
+        const w = 450;
+        const h = 600;
         const left = window.screen.width - w; // Open on the right side
         const top = 0;
         window.open("/widget", "KDS Widget", `width=${w},height=${h},top=${top},left=${left},resizable=yes,scrollbars=yes`);

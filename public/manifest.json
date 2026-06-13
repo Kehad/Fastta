@@ -1,0 +1,16 @@
+{
+  "name": "Fastta KDS Widget",
+  "short_name": "Fastta KDS",
+  "description": "Kitchen Display System for Fastta",
+  "start_url": "/widget",
+  "display": "standalone",
+  "background_color": "#F7F6FF",
+  "theme_color": "#fb8500",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

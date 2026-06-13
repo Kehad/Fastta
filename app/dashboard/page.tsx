@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import InstallAppButton from "@/components/InstallAppButton";
 
 export default async function DashboardPage() {
   const supabase = createClient();
@@ -153,6 +154,7 @@ export default async function DashboardPage() {
                   </div>
                 </Link>
               ))}
+              <InstallAppButton />
             </div>
           </div>
 

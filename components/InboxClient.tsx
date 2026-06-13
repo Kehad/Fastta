@@ -51,9 +51,7 @@ export default function InboxClient({ businessId, initialConversations }: Props)
   const [search, setSearch] = useState("");
   const [mobileView, setMobileView] = useState<"list" | "chat">("list");
   
-  const [showOrderModal, setShowOrderModal] = useState(false);
-  const [orderDesc, setOrderDesc] = useState("");
-  const [orderAmount, setOrderAmount] = useState("");
+
 
   const { conversations } = useConversations(businessId);
   const allConvs = conversations.length ? conversations : initialConversations;
@@ -82,54 +80,6 @@ export default function InboxClient({ businessId, initialConversations }: Props)
     setReplyText("");
   };
 
-  const createOrder = async () => {
-    if (!orderDesc.trim() || !orderAmount || !activeId || !businessId) return;
-    
-    // 1. Create order
-    const { data: orderData, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        conversation_id: activeId,
-        business_id: businessId,
-        description: orderDesc,
-        total_amount: parseFloat(orderAmount),
-        payment_status: "awaiting_payment",
-        order_status: "created"
-      })
-      .select()
-      .single();
-
-    if (orderError || !orderData) {
-      alert("Failed to create order");
-      return;
-    }
-
-    // 2. Insert order_card message
-    await supabase.from("messages").insert({
-      conversation_id: activeId,
-      sender: "system",
-      body: "Invoice Sent",
-      type: "order_card",
-      metadata: { order_id: orderData.id }
-    });
-
-    // 3. Insert timeline event
-    await supabase.from("messages").insert({
-      conversation_id: activeId,
-      sender: "system",
-      body: "✓ Order Created",
-      type: "timeline_event",
-    });
-
-    await supabase
-      .from("conversations")
-      .update({ last_message_at: new Date().toISOString() })
-      .eq("id", activeId);
-
-    setShowOrderModal(false);
-    setOrderDesc("");
-    setOrderAmount("");
-  };
 
   const updateOrderStatus = async (orderId: string, payload: any, timelineText: string) => {
     if (!activeId) return;
@@ -464,28 +414,7 @@ export default function InboxClient({ businessId, initialConversations }: Props)
                 gap: 12,
               }}
             >
-              <button
-                onClick={() => setShowOrderModal(true)}
-                style={{
-                  background: "var(--color-brand)",
-                  color: "white",
-                  border: "none",
-                  borderRadius: 20,
-                  padding: "6px 14px",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  whiteSpace: "nowrap"
-                }}
-              >
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                Send Invoice
-              </button>
+
               <input
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
@@ -532,45 +461,7 @@ export default function InboxClient({ businessId, initialConversations }: Props)
         )}
       </div>
 
-      {showOrderModal && (
-        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-          <div style={{ background: "white", padding: 24, borderRadius: 16, width: "90%", maxWidth: 400 }}>
-            <h3 style={{ margin: "0 0 16px 0", fontSize: 18, color: "var(--color-text-primary)" }}>Create Invoice</h3>
-            
-            <label style={{ display: "block", marginBottom: 12 }}>
-              <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 4 }}>Order Description *</div>
-              <textarea 
-                value={orderDesc} 
-                onChange={e => setOrderDesc(e.target.value)} 
-                placeholder="e.g. 2 Shawarmas, 1 Coke"
-                style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid var(--color-border)", minHeight: 80, boxSizing: "border-box", outline: "none", fontFamily: "inherit" }}
-              />
-            </label>
 
-            <label style={{ display: "block", marginBottom: 20 }}>
-              <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 4 }}>Total Amount (₦) *</div>
-              <input 
-                type="number" 
-                value={orderAmount} 
-                onChange={e => setOrderAmount(e.target.value)} 
-                placeholder="4500"
-                style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid var(--color-border)", boxSizing: "border-box", outline: "none" }}
-              />
-            </label>
-
-            <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-              <button 
-                onClick={() => setShowOrderModal(false)}
-                style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "#F0F0F0", color: "#333", cursor: "pointer", fontWeight: 600 }}
-              >Cancel</button>
-              <button 
-                onClick={createOrder}
-                style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "var(--color-brand)", color: "white", cursor: "pointer", fontWeight: 600 }}
-              >Send Invoice</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
