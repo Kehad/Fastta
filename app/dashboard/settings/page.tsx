@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import LogoUploader from "@/components/LogoUploader";
 
 export default async function SettingsPage() {
   const supabase = createClient();
@@ -15,6 +16,9 @@ export default async function SettingsPage() {
 
       <div style={{ background: "white", border: "1px solid var(--color-border)", borderRadius: 16, padding: 24, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--color-text-primary)" }}>Business info</div>
+        
+        <LogoUploader businessId={business?.id} initialLogoUrl={business?.logo_url || null} />
+
         {[
           { label: "Business name", value: business?.name },
           { label: "Business type", value: business?.type },

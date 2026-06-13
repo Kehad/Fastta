@@ -30,6 +30,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [bizName, setBizName] = useState("");
+  const [bizLogo, setBizLogo] = useState<string | null>(null);
   const [locName, setLocName] = useState("");
   const [bizType, setBizType] = useState("");
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -43,7 +44,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     // Load location + business info
     supabase
       .from("locations")
-      .select("name, businesses(name, type)")
+      .select("name, businesses(name, type, logo_url)")
       .eq("slug", params.slug)
       .single()
       .then(({ data }) => {
@@ -51,6 +52,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
           setLocName(data.name);
           const biz = data.businesses as any;
           setBizName(biz?.name ?? "");
+          setBizLogo(biz?.logo_url ?? null);
           setBizType(biz?.type ?? "");
         }
       });
@@ -166,9 +168,14 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
       <div style={{ width: "100%", maxWidth: 420, background: "white", borderRadius: 20, overflow: "hidden", display: "flex", flexDirection: "column", height: "92vh", maxHeight: 720, boxShadow: "0 8px 40px rgba(123,97,255,0.13)" }}>
 
         {/* Header */}
-        <div style={{ padding: "16px 20px", background: brand, color: "white" }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>{bizName || "Fastta"}</div>
-          {locName && <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>📍 {locName}</div>}
+        <div style={{ padding: "16px 20px", background: brand, color: "white", display: "flex", alignItems: "center", gap: 12 }}>
+          {bizLogo && (
+            <img src={bizLogo} alt={bizName} style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", background: "white" }} />
+          )}
+          <div>
+            <div style={{ fontSize: 17, fontWeight: 700 }}>{bizName || "Fastta"}</div>
+            {locName && <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>📍 {locName}</div>}
+          </div>
         </div>
 
         {/* Tabs — only show if menu exists */}
