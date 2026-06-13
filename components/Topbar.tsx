@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
+import { useMobileMenu } from "./MobileMenuContext";
 
 interface TopbarProps {
   user: User;
@@ -11,6 +12,7 @@ interface TopbarProps {
 export default function Topbar({ user }: TopbarProps) {
   const router = useRouter();
   const supabase = createClient();
+  const { setMobileMenuOpen } = useMobileMenu();
 
   const initials = (email: string) =>
     email.slice(0, 2).toUpperCase();
@@ -27,12 +29,35 @@ export default function Topbar({ user }: TopbarProps) {
         borderBottom: "1px solid var(--color-border)",
         display: "flex",
         alignItems: "center",
-        justifyContent: "flex-end",
         padding: "0 24px",
         gap: 12,
         background: "var(--color-shell-bg)",
       }}
     >
+      {/* Hamburger menu (mobile only) */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        .hamburger-btn { display: none !important; }
+        @media (max-width: 900px) {
+          .hamburger-btn { display: flex !important; margin-right: auto; }
+        }
+      `}} />
+      <button
+        onClick={() => setMobileMenuOpen(true)}
+        className="hamburger-btn"
+        style={{
+          width: 36, height: 36, borderRadius: 10, background: "transparent",
+          border: "none", cursor: "pointer", alignItems: "center", justifyContent: "center",
+          color: "var(--color-text-primary)",
+        }}
+        aria-label="Open menu"
+      >
+        <svg width="24" height="24" fill="none" viewBox="0 0 24 24">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+        </svg>
+      </button>
+
+      <div style={{ flex: 1 }} />
+
       {/* Notification bell */}
       <button
         style={{

@@ -35,7 +35,7 @@ function initials(name: string | null) {
 }
 
 const AVATAR_COLORS = [
-  { bg: "#F3F0FF", fg: "#7B61FF" },
+  { bg: "#fff4e8", fg: "#fb8500" },
   { bg: "#E1F5EE", fg: "#0F6E56" },
   { bg: "#E6F1FB", fg: "#185FA5" },
   { bg: "#FAEEDA", fg: "#854F0B" },
@@ -48,6 +48,7 @@ export default function InboxClient({ businessId, initialConversations }: Props)
   );
   const [replyText, setReplyText] = useState("");
   const [search, setSearch] = useState("");
+  const [mobileView, setMobileView] = useState<"list" | "chat">("list");
 
   const { conversations } = useConversations(businessId);
   const allConvs = conversations.length ? conversations : initialConversations;
@@ -77,8 +78,21 @@ export default function InboxClient({ businessId, initialConversations }: Props)
 
   return (
     <div style={{ display: "flex", height: "100%", overflow: "hidden" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .mobile-back-btn { display: none !important; }
+        @media (max-width: 900px) {
+          .inbox-list-panel { display: none !important; width: 100% !important; min-width: 100% !important; }
+          .inbox-list-panel.mobile-show { display: flex !important; }
+          
+          .inbox-chat-panel { display: none !important; width: 100% !important; min-width: 100% !important; }
+          .inbox-chat-panel.mobile-show { display: flex !important; }
+          
+          .mobile-back-btn { display: flex !important; margin-right: 8px; }
+        }
+      `}} />
       {/* ── Conversation list ─────────────────────────────────── */}
       <div
+        className={`inbox-list-panel ${mobileView === "list" ? "mobile-show" : ""}`}
         style={{
           width: 300,
           minWidth: 300,
@@ -137,7 +151,10 @@ export default function InboxClient({ businessId, initialConversations }: Props)
             return (
               <div
                 key={conv.id}
-                onClick={() => setActiveId(conv.id)}
+                onClick={() => {
+                  setActiveId(conv.id);
+                  setMobileView("chat");
+                }}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -198,7 +215,7 @@ export default function InboxClient({ businessId, initialConversations }: Props)
       </div>
 
       {/* ── Chat window ───────────────────────────────────────── */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+      <div className={`inbox-chat-panel ${mobileView === "chat" ? "mobile-show" : ""}`} style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
         {active ? (
           <>
             {/* Chat header */}
@@ -211,6 +228,19 @@ export default function InboxClient({ businessId, initialConversations }: Props)
                 gap: 12,
               }}
             >
+              <button
+                className="mobile-back-btn"
+                onClick={() => setMobileView("list")}
+                style={{
+                  background: "none", border: "none", cursor: "pointer",
+                  color: "var(--color-text-primary)", display: "flex", alignItems: "center",
+                }}
+                aria-label="Back to inbox"
+              >
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24">
+                  <path d="M15 19l-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
               <div
                 style={{
                   width: 40,

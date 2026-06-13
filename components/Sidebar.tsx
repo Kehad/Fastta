@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useMobileMenu } from "./MobileMenuContext";
 
 const navItems = [
   {
@@ -48,18 +49,50 @@ interface SidebarProps {
 
 export default function Sidebar({ business }: SidebarProps) {
   const pathname = usePathname();
+  const { isMobileMenuOpen, setMobileMenuOpen } = useMobileMenu();
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 
   return (
-    <aside style={{
-      width: 220, minWidth: 220,
-      background: "var(--color-sidebar-bg)",
-      borderRight: "1px solid var(--color-border)",
-      display: "flex", flexDirection: "column",
-      padding: "20px 12px",
-    }}>
+    <>
+      {/* Mobile Backdrop */}
+      {isMobileMenuOpen && (
+        <div 
+          onClick={() => setMobileMenuOpen(false)}
+          className="mobile-backdrop"
+          style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 40,
+            transition: "opacity 0.2s ease"
+          }}
+        />
+      )}
+      
+      <style dangerouslySetInnerHTML={{ __html: `
+        .sidebar-container {
+          width: 220px;
+          min-width: 220px;
+          background: var(--color-sidebar-bg);
+          border-right: 1px solid var(--color-border);
+          display: flex;
+          flex-direction: column;
+          padding: 20px 12px;
+          transition: transform 0.3s ease;
+          z-index: 50;
+        }
+        @media (max-width: 900px) {
+          .sidebar-container {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            transform: translateX(-100%);
+          }
+          .sidebar-container.open {
+            transform: translateX(0);
+          }
+        }
+      `}} />
+      
+      <aside className={`sidebar-container ${isMobileMenuOpen ? "open" : ""}`}>
       {/* Logo */}
       <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "0 8px", marginBottom: 28 }}>
         <div style={{
@@ -86,7 +119,7 @@ export default function Sidebar({ business }: SidebarProps) {
             {section.items.map((item) => {
               const active = isActive(item.href);
               return (
-                <Link key={item.href} href={item.href} style={{
+                <Link key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)} style={{
                   display: "flex", alignItems: "center", gap: 9,
                   padding: "8px 10px", borderRadius: 9, fontSize: 13,
                   fontWeight: active ? 600 : 400,
@@ -120,5 +153,6 @@ export default function Sidebar({ business }: SidebarProps) {
         </div>
       )}
     </aside>
+    </>
   );
 }

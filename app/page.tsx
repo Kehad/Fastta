@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function LandingPage() {
   return (
@@ -69,8 +70,39 @@ export default function LandingPage() {
         .avatar-stack:hover > div {
           transform: translateY(-3px);
         }
+        .trusted-logo {
+          height: 36px;
+          object-fit: contain;
+          filter: grayscale(100%) opacity(60%);
+          transition: filter 0.3s ease, transform 0.3s ease;
+        }
+        .trusted-logo:hover {
+          filter: grayscale(0%) opacity(100%);
+          transform: scale(1.05);
+        }
+        @media (max-width: 900px) {
+          .nav-container { padding: 16px 20px !important; }
+          .nav-links { display: none !important; }
+          .hero-section { padding: 40px 20px 0 !important; }
+          .logo-strip { padding: 24px 20px !important; }
+          .stats-section { padding: 40px 20px !important; }
+          .stats-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
+          .stats-grid > div { border-right: none !important; border-bottom: 1px solid #FBE9D8; padding: 24px 0 !important; }
+          .stats-grid > div:last-child { border-bottom: none !important; }
+          .features-section { padding: 0 20px 40px !important; }
+          .features-grid { grid-template-columns: 1fr !important; }
+          .features-grid .feature-card:first-child { grid-row: span 1 !important; }
+          .how-grid { grid-template-columns: 1fr !important; }
+          .how-card:hover { transform: scale(1.02) !important; }
+          .how-section { padding: 60px 20px !important; }
+          .cta-section { padding: 40px 20px 60px !important; }
+          .cta-card { padding: 40px 20px !important; }
+          .footer-container { flex-direction: column; gap: 16px; padding: 24px 20px !important; text-align: center; }
+          .mockup-wrapper { padding: 20px 0 0 !important; overflow-x: auto; max-width: 100vw; }
+          .mockup-inner { min-width: 800px; padding: 0 20px; }
+        }
       ` }} />
-      <nav style={{
+      <nav className="nav-container" style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
         padding: "18px 48px", maxWidth: 1100, margin: "0 auto",
       }}>
@@ -87,7 +119,7 @@ export default function LandingPage() {
           <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.3px" }}>Fastta</span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 32 }}>
+        <div className="nav-links" style={{ display: "flex", alignItems: "center", gap: 32 }}>
           {["Features", "How it works", "Pricing"].map((item) => (
             <span key={item} className="nav-link" style={{ fontSize: 14, color: "#6B6B8A", cursor: "pointer" }}>{item}</span>
           ))}
@@ -113,7 +145,7 @@ export default function LandingPage() {
       </nav>
 
       {/* ── Hero ────────────────────────────────────────────── */}
-      <section style={{
+      <section className="hero-section" style={{
         maxWidth: 1100, margin: "0 auto", padding: "60px 48px 0",
         display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center",
         position: "relative", overflow: "hidden",
@@ -134,7 +166,7 @@ export default function LandingPage() {
         </svg>
 
         {/* Badge */}
-        <div style={{
+        <div className="fade-up" style={{
           display: "inline-flex", alignItems: "center", gap: 6,
           background: "#fff4e8", color: "#fb8500",
           fontSize: 12, fontWeight: 600, padding: "5px 12px",
@@ -146,24 +178,26 @@ export default function LandingPage() {
         </div>
 
         {/* Headline */}
-        <h1 style={{
+        <h1 className="fade-up" style={{
           fontSize: "clamp(40px, 5.5vw, 68px)", fontWeight: 800,
           lineHeight: 1.08, letterSpacing: "-2.5px", marginBottom: 22,
           maxWidth: 760, color: "#0A0A0F", position: "relative", zIndex: 1,
+          animationDelay: "0.1s"
         }}>
           Your tables deserve<br />
           <span style={{ color: "#fb8500" }}>faster service.</span>
         </h1>
 
-        <p style={{
+        <p className="fade-up" style={{
           fontSize: 17, color: "#6B6B8A", lineHeight: 1.75,
           maxWidth: 500, marginBottom: 36, position: "relative", zIndex: 1,
+          animationDelay: "0.2s"
         }}>
           Guests scan a QR code, chat with your team, and place orders — no app, no waiting, no missed requests. Real-time, right from the table.
         </p>
 
         {/* CTAs */}
-        <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap", justifyContent: "center", position: "relative", zIndex: 1 }}>
+        <div className="fade-up" style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap", justifyContent: "center", position: "relative", zIndex: 1, animationDelay: "0.3s" }}>
           <Link href="/register" className="btn-anim" style={{
             fontSize: 15, fontWeight: 700, color: "white", textDecoration: "none",
             background: "#fb8500", padding: "14px 30px", borderRadius: 10,
@@ -181,7 +215,7 @@ export default function LandingPage() {
         </div>
 
         {/* Social proof */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 56, position: "relative", zIndex: 1 }}>
+        <div className="fade-up" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 56, position: "relative", zIndex: 1, animationDelay: "0.4s" }}>
           <div style={{ display: "flex" }}>
             {["#FFB347","#fb8500","#60A5FA","#F472B6"].map((c, i) => (
               <div key={i} style={{
@@ -198,14 +232,16 @@ export default function LandingPage() {
         </div>
 
         {/* Product preview */}
-        <div style={{
+        <div className="mockup-wrapper fade-up float-anim" style={{
           width: "100%", maxWidth: 900,
           background: "#FFF9F2", borderRadius: "20px 20px 0 0",
           border: "1px solid #FBE4D2", borderBottom: "none",
           padding: "20px 20px 0",
           boxShadow: "0 -4px 40px rgba(251,133,0,0.08)",
           position: "relative", zIndex: 1,
+          animationDelay: "0.5s"
         }}>
+          <div className="mockup-inner">
           {/* Browser chrome */}
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 16, paddingBottom: 14, borderBottom: "1px solid #FBE4D2" }}>
             <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#FF5F57" }} />
@@ -317,30 +353,38 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
       {/* ── Logo strip ──────────────────────────────────────── */}
-      <section style={{ background: "#FFF9F2", borderTop: "1px solid #FBE9D8", borderBottom: "1px solid #FBE9D8", padding: "24px 48px", marginTop: 0 }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 16, flexWrap: "wrap" }}>
+      <section className="logo-strip" style={{ background: "#FFF9F2", borderTop: "1px solid #FBE9D8", borderBottom: "1px solid #FBE9D8", padding: "24px 48px", marginTop: 0 }}>
+        <div className="fade-up" style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 32, flexWrap: "wrap", animationDelay: "0.6s" }}>
           <span style={{ fontSize: 11, color: "#A0A0BC", fontWeight: 500, letterSpacing: "0.06em", marginRight: 8 }}>TRUSTED BY RESTAURANTS ACROSS NIGERIA</span>
-          {["Chicken Republic", "Yellow Chilli", "Kilimanjaro", "Nkoyo", "The Place"].map((r) => (
-            <span key={r} style={{ fontSize: 13, fontWeight: 600, color: "#C0C0D8", padding: "6px 14px" }}>{r}</span>
+          {[
+            { src: "/trusted/CR-logo.png", alt: "Chicken Republic" },
+            { src: "/trusted/Captain-cook%20logo.png", alt: "Captain Cook" },
+            { src: "/trusted/Tantalizers%20logo.png", alt: "Tantalizers" },
+            { src: "/trusted/Terra-kulture%20logo.png", alt: "Terra Kulture" },
+            { src: "/trusted/Yakoyo-logo.jpeg", alt: "Yakoyo" },
+          ].map((logo) => (
+            <Image key={logo.alt} src={logo.src} alt={logo.alt} className="trusted-logo" width={120} height={36} />
           ))}
         </div>
       </section>
 
       {/* ── Stats ───────────────────────────────────────────── */}
-      <section style={{ maxWidth: 1100, margin: "0 auto", padding: "80px 48px 60px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 2 }}>
+      <section className="stats-section" style={{ maxWidth: 1100, margin: "0 auto", padding: "80px 48px 60px" }}>
+        <div className="stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 2 }}>
           {[
             { val: "2 min", sup: "", label: "Average setup time", desc: "Register, generate QR, start receiving messages." },
             { val: "78", sup: "%", label: "Faster order capture", desc: "Drive business success with operational efficiency." },
             { val: "0", sup: " apps", label: "Required by guests", desc: "Guests scan and chat. No download, no friction." },
           ].map((s, i) => (
-            <div key={i} style={{
+            <div key={i} className="fade-up" style={{
               padding: "32px 36px",
               borderRight: i < 2 ? "1px solid #FBE9D8" : "none",
+              animationDelay: `${i * 0.1}s`
             }}>
               <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-2px", color: "#0A0A0F", lineHeight: 1 }}>
                 {s.val}<span style={{ fontSize: 24 }}>{s.sup}</span>
@@ -353,7 +397,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Features ────────────────────────────────────────── */}
-      <section style={{ maxWidth: 1100, margin: "0 auto", padding: "0 48px 80px" }}>
+      <section className="features-section" style={{ maxWidth: 1100, margin: "0 auto", padding: "0 48px 80px" }}>
         <div style={{ textAlign: "center", marginBottom: 52 }}>
           <div style={{
             display: "inline-flex", alignItems: "center", gap: 6,
@@ -371,7 +415,7 @@ export default function LandingPage() {
           </p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div className="features-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
           {/* Big feature card */}
           <div className="feature-card" style={{
             gridRow: "span 2", background: "#FFF9F2", borderRadius: 20, padding: "36px 32px",
@@ -490,11 +534,10 @@ export default function LandingPage() {
           transform: scale(1.08);
         }
         @media (max-width: 900px) {
-          .how-grid { grid-template-columns: repeat(2, 1fr); }
-          .how-card:hover { transform: scale(1.06); }
+          /* Note: additional media queries added to top style block */
         }
       ` }} />
-      <section style={{ background: "#FFF9F2", borderTop: "1px solid #FBE9D8", borderBottom: "1px solid #FBE9D8", padding: "90px 48px", position: "relative", overflow: "hidden" }}>
+      <section className="how-section" style={{ background: "#FFF9F2", borderTop: "1px solid #FBE9D8", borderBottom: "1px solid #FBE9D8", padding: "90px 48px", position: "relative", overflow: "hidden" }}>
         {/* Decorative wave background */}
         <svg style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 0 }}
           viewBox="0 0 1400 600" preserveAspectRatio="none" fill="none">
@@ -539,14 +582,12 @@ export default function LandingPage() {
                   <div style={{ fontSize: 11, fontWeight: 700, color: "#fb8500", letterSpacing: "0.1em", marginBottom: 14 }}>STEP {step.n}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>{step.title}</div>
                   <div style={{ fontSize: 13, color: "#6B6B8A", lineHeight: 1.65, maxWidth: "75%" }}>{step.desc}</div>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="how-card-number-bg" src={step.svg} alt="" />
+                  <Image className="how-card-number-bg" src={step.svg} alt="" width={160} height={160} />
                 </div>
 
                 {/* Hover / image state */}
                 <div className="how-card-image-layer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={step.img} alt={step.title} />
+                  <Image src={step.img} alt={step.title} width={120} height={120} style={{ objectFit: "contain" }} />
                   <div style={{
                     fontSize: 11, fontWeight: 700, color: "#ffe3c2",
                     letterSpacing: "0.1em", marginBottom: 6,
@@ -562,8 +603,8 @@ export default function LandingPage() {
       </section>
 
       {/* ── CTA ─────────────────────────────────────────────── */}
-      <section style={{ maxWidth: 1100, margin: "0 auto", padding: "80px 48px 100px" }}>
-        <div style={{
+      <section className="cta-section" style={{ maxWidth: 1100, margin: "0 auto", padding: "80px 48px 100px" }}>
+        <div className="cta-card" style={{
           background: "#0A0A0F", borderRadius: 24, padding: "80px 48px",
           textAlign: "center", position: "relative", overflow: "hidden",
           border: "1px solid rgba(251,133,0,0.25)",
@@ -661,7 +702,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Footer ──────────────────────────────────────────── */}
-      <footer style={{
+      <footer className="footer-container" style={{
         borderTop: "1px solid #FBE9D8", padding: "24px 48px",
         display: "flex", justifyContent: "space-between", alignItems: "center",
         maxWidth: 1100, margin: "0 auto",

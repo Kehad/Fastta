@@ -12,7 +12,8 @@ interface MenuItem {
   price: number;
   category: string | null;
   image_url: string | null;
-  available: boolean;
+  status: "available" | "sold_out" | "hidden";
+  price_unit: "quantity" | "per scoop" | "per plate" | string;
 }
 
 interface Props {
@@ -29,9 +30,10 @@ export default function MenuManager({ businessId, businessType, locations, initi
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    name: "", description: "", price: "", category: "Main Course",
-    location_slug: locations[0]?.slug ?? "", image_url: "",
+    name: "", description: "", price: "", price_unit: "quantity", category: "Main Course",
+    location_slug: locations[0]?.slug ?? "",
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const supabase = createClient();
 
   const grouped = CATEGORIES.reduce((acc, cat) => {
@@ -43,6 +45,16 @@ export default function MenuManager({ businessId, businessType, locations, initi
   const saveItem = async () => {
     if (!form.name || !form.price) return;
     setSaving(true);
+    let imageUrl = null;
+    if (imageFile) {
+      const ext = imageFile.name.split('.').pop();
+      const fileName = `${businessId}/${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage.from("menu-images").upload(fileName, imageFile);
+      if (!uploadError) {
+        imageUrl = supabase.storage.from("menu-images").getPublicUrl(fileName).data.publicUrl;
+      }
+    }
+
     const { data, error } = await supabase
       .from("menu_items")
       .insert({
@@ -52,24 +64,23 @@ export default function MenuManager({ businessId, businessType, locations, initi
         description: form.description || null,
         price: parseFloat(form.price),
         category: form.category,
-        image_url: form.image_url || null,
-        available: true,
+        image_url: imageUrl,
+        status: "available",
+        price_unit: form.price_unit,
       })
       .select()
       .single();
 
     if (!error && data) {
       setItems((prev) => [...prev, data]);
-      setForm({ name: "", description: "", price: "", category: "Main Course", location_slug: locations[0]?.slug ?? "", image_url: "" });
+      setForm({ name: "", description: "", price: "", price_unit: "quantity", category: "Main Course", location_slug: locations[0]?.slug ?? "" });
+      setImageFile(null);
       setShowForm(false);
     }
     setSaving(false);
   };
 
-  const toggleAvailable = async (item: MenuItem) => {
-    await supabase.from("menu_items").update({ available: !item.available }).eq("id", item.id);
-    setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, available: !i.available } : i));
-  };
+  // Toggle available logic is replaced by status dropdown
 
   const deleteItem = async (id: string) => {
     await supabase.from("menu_items").delete().eq("id", id);
@@ -105,9 +116,7 @@ export default function MenuManager({ businessId, businessType, locations, initi
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 16 }}>New menu item</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
             {[
-              { label: "Item name *", key: "name", placeholder: "e.g. Jollof Rice" },
-              { label: "Price (₦) *", key: "price", placeholder: "e.g. 3500", type: "number" },
-              { label: "Image URL (optional)", key: "image_url", placeholder: "https://..." },
+              { label: "Item name *", key: "name", placeholder: "e.g. Jollof Rice", type: "text" },
             ].map((f) => (
               <div key={f.key}>
                 <label style={{ fontSize: 11, color: "var(--color-text-secondary)", display: "block", marginBottom: 5 }}>{f.label}</label>
@@ -120,6 +129,24 @@ export default function MenuManager({ businessId, businessType, locations, initi
                 />
               </div>
             ))}
+            <div>
+              <label style={{ fontSize: 11, color: "var(--color-text-secondary)", display: "block", marginBottom: 5 }}>Price (₦) *</label>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  type="number"
+                  value={form.price}
+                  onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
+                  placeholder="e.g. 3500"
+                  style={{ flex: 1, padding: "9px 12px", borderRadius: 9, border: "1px solid var(--color-border)", fontSize: 13, outline: "none", boxSizing: "border-box" }}
+                />
+                <select value={form.price_unit} onChange={(e) => setForm((prev) => ({ ...prev, price_unit: e.target.value }))}
+                  style={{ width: "110px", padding: "9px 12px", borderRadius: 9, border: "1px solid var(--color-border)", fontSize: 13, outline: "none", cursor: "pointer", boxSizing: "border-box" }}>
+                  <option value="quantity">Qty (Default)</option>
+                  <option value="per scoop">Per Scoop</option>
+                  <option value="per plate">Per Plate</option>
+                </select>
+              </div>
+            </div>
             <div>
               <label style={{ fontSize: 11, color: "var(--color-text-secondary)", display: "block", marginBottom: 5 }}>Category</label>
               <select value={form.category} onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
@@ -136,6 +163,14 @@ export default function MenuManager({ businessId, businessType, locations, initi
                 </select>
               </div>
             )}
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <label style={{ fontSize: 11, color: "var(--color-text-secondary)", display: "block", marginBottom: 5 }}>Image (optional)</label>
+            <input 
+              type="file" accept="image/*" 
+              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              style={{ width: "100%", padding: "9px 12px", borderRadius: 9, border: "1px solid var(--color-border)", fontSize: 13, background: "#fafafa" }}
+            />
           </div>
           <div style={{ marginTop: 14 }}>
             <label style={{ fontSize: 11, color: "var(--color-text-secondary)", display: "block", marginBottom: 5 }}>Description (optional)</label>
@@ -169,7 +204,7 @@ export default function MenuManager({ businessId, businessType, locations, initi
               {catItems.map((item) => (
                 <div key={item.id} style={{
                   background: "white", border: "1px solid var(--color-border)", borderRadius: 12,
-                  overflow: "hidden", opacity: item.available ? 1 : 0.55,
+                  overflow: "hidden", opacity: item.status === "hidden" ? 0.55 : 1,
                 }}>
                   {item.image_url && (
                     <img src={item.image_url} alt={item.name} style={{ width: "100%", height: 120, objectFit: "cover" }} />
@@ -177,20 +212,35 @@ export default function MenuManager({ businessId, businessType, locations, initi
                   <div style={{ padding: "12px 14px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                       <div style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: brand, flexShrink: 0, marginLeft: 8 }}>₦{item.price.toLocaleString()}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: brand, flexShrink: 0, marginLeft: 8 }}>
+                        ₦{item.price.toLocaleString()}
+                        {item.price_unit && item.price_unit !== "quantity" && (
+                          <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-secondary)" }}> / {item.price_unit.replace("per ", "")}</span>
+                        )}
+                      </div>
                     </div>
                     {item.description && (
                       <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginTop: 4, lineHeight: 1.4 }}>{item.description}</div>
                     )}
                     <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                      <button onClick={() => toggleAvailable(item)} style={{
-                        flex: 1, padding: "6px 0", borderRadius: 8, border: "1px solid var(--color-border)",
-                        background: item.available ? brandLight : "white",
-                        color: item.available ? brand : "var(--color-text-secondary)",
-                        fontSize: 11, fontWeight: 600, cursor: "pointer",
-                      }}>
-                        {item.available ? "✓ Available" : "Unavailable"}
-                      </button>
+                      <select 
+                        value={item.status || "available"} 
+                        onChange={async (e) => {
+                          const newStatus = e.target.value as MenuItem["status"];
+                          await supabase.from("menu_items").update({ status: newStatus }).eq("id", item.id);
+                          setItems(prev => prev.map(i => i.id === item.id ? { ...i, status: newStatus } : i));
+                        }}
+                        style={{
+                          flex: 1, padding: "6px 4px", borderRadius: 8, border: "1px solid var(--color-border)",
+                          background: item.status === "available" ? brandLight : (item.status === "sold_out" ? "#FFF0E5" : "white"),
+                          color: item.status === "available" ? brand : (item.status === "sold_out" ? "#E65C00" : "var(--color-text-secondary)"),
+                          fontSize: 11, fontWeight: 600, cursor: "pointer", outline: "none"
+                        }}
+                      >
+                        <option value="available">✓ Available</option>
+                        <option value="sold_out">⚠️ Sold Out</option>
+                        <option value="hidden">🚫 Hidden</option>
+                      </select>
                       <button onClick={() => deleteItem(item.id)} style={{
                         padding: "6px 12px", borderRadius: 8, border: "1px solid #FFCCCC",
                         background: "#FFF5F5", color: "#CC2222", fontSize: 11, fontWeight: 600, cursor: "pointer",

@@ -17,6 +17,8 @@ interface MenuItem {
   price: number;
   image_url: string | null;
   category: string | null;
+  status: "available" | "sold_out" | "hidden";
+  price_unit: "quantity" | "per scoop" | "per plate" | string;
 }
 
 export default function CustomerChatPage({ params }: { params: { slug: string } }) {
@@ -58,7 +60,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
       .from("menu_items")
       .select("*")
       .eq("location_slug", params.slug)
-      .eq("available", true)
+      .neq("status", "hidden")
       .order("category")
       .then(({ data }) => setMenuItems(data ?? []));
 
@@ -156,8 +158,8 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const hasMenu = menuItems.length > 0;
   const categories = Array.from(new Set(menuItems.map((m) => m.category ?? "Other")));
 
-  const brand = "#7B61FF";
-  const brandLight = "#F3F0FF";
+  const brand = "#fb8500";
+  const brandLight = "#fff4e8";
 
   return (
     <div style={{ minHeight: "100vh", background: "#F7F6FF", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
@@ -254,23 +256,43 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                   <div style={{ fontSize: 11, fontWeight: 700, color: "#A0A0BC", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>{cat}</div>
                   {menuItems.filter((m) => (m.category ?? "Other") === cat).map((item) => {
                     const inCart = cart.find((c) => c.item.id === item.id);
+                    const isSoldOut = item.status === "sold_out";
                     return (
-                      <div key={item.id} style={{ display: "flex", gap: 10, marginBottom: 10, background: "#FAFAFA", borderRadius: 12, padding: 12, border: "1px solid #EBEBF5" }}>
+                      <div key={item.id} style={{ display: "flex", gap: 10, marginBottom: 10, background: "#FAFAFA", borderRadius: 12, padding: 12, border: "1px solid #EBEBF5", opacity: isSoldOut ? 0.6 : 1 }}>
                         {item.image_url && (
-                          <img src={item.image_url} alt={item.name} style={{ width: 60, height: 60, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
+                          <div style={{ position: "relative", flexShrink: 0 }}>
+                            <img src={item.image_url} alt={item.name} style={{ width: 60, height: 60, borderRadius: 8, objectFit: "cover" }} />
+                            {isSoldOut && <div style={{ position: "absolute", inset: 0, background: "rgba(255,255,255,0.4)", borderRadius: 8 }} />}
+                          </div>
                         )}
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: 13, fontWeight: 600 }}>{item.name}</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                            {item.name}
+                            {isSoldOut && <span style={{ fontSize: 10, background: "#FFE5E5", color: "#D32F2F", padding: "2px 6px", borderRadius: 4, fontWeight: 700 }}>Sold Out</span>}
+                          </div>
                           {item.description && <div style={{ fontSize: 11, color: "#6B6B8A", marginTop: 2, lineHeight: 1.4 }}>{item.description}</div>}
-                          <div style={{ fontSize: 13, fontWeight: 700, color: brand, marginTop: 4 }}>₦{item.price.toLocaleString()}</div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: isSoldOut ? "#888" : brand, marginTop: 4 }}>
+                            ₦{item.price.toLocaleString()}
+                            {item.price_unit && item.price_unit !== "quantity" && (
+                              <span style={{ fontSize: 11, fontWeight: 500, color: "#888", marginLeft: 4 }}>
+                                / {item.price_unit.replace("per ", "")}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <button onClick={() => addToCart(item)} style={{
-                          alignSelf: "center", width: 28, height: 28, borderRadius: "50%",
-                          background: inCart ? brand : brandLight,
-                          color: inCart ? "white" : brand,
-                          border: "none", cursor: "pointer", fontSize: 18, fontWeight: 700,
-                          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                        }}>+</button>
+                        <button 
+                          onClick={() => !isSoldOut && addToCart(item)} 
+                          disabled={isSoldOut}
+                          style={{
+                            alignSelf: "center", width: 28, height: 28, borderRadius: "50%",
+                            background: isSoldOut ? "#EAEAEA" : (inCart ? brand : brandLight),
+                            color: isSoldOut ? "#A0A0A0" : (inCart ? "white" : brand),
+                            border: "none", cursor: isSoldOut ? "not-allowed" : "pointer", fontSize: 18, fontWeight: 700,
+                            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+                          }}
+                        >
+                          +
+                        </button>
                       </div>
                     );
                   })}

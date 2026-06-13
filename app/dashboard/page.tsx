@@ -43,7 +43,13 @@ export default async function DashboardPage() {
   const firstName = user?.email?.split("@")[0] ?? "there";
 
   return (
-    <div style={{ padding: 32, overflowY: "auto", height: "100%" }}>
+    <div className="dashboard-scroll-container" style={{ padding: 32, overflowY: "auto", height: "100%" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 900px) {
+          .dashboard-scroll-container { padding: 20px !important; }
+          .two-column-grid { grid-template-columns: 1fr !important; }
+        }
+      `}} />
       {/* Greeting */}
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--color-text-primary)", letterSpacing: "-0.4px" }}>
@@ -57,7 +63,7 @@ export default async function DashboardPage() {
       {/* Stat cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14, marginBottom: 28 }}>
         {[
-          { label: "Open conversations", value: open, color: "#7B61FF", bg: "#F3F0FF", icon: "💬" },
+          { label: "Open conversations", value: open, color: "#fb8500", bg: "#fff4e8", icon: "💬" },
           { label: "New today", value: today, color: "#0EA66B", bg: "#E6F9F2", icon: "📅" },
           { label: "Total conversations", value: total, color: "#185FA5", bg: "#E6F1FB", icon: "📊" },
           { label: "Total messages", value: totalMsgs, color: "#854F0B", bg: "#FAEEDA", icon: "✉️" },
@@ -79,7 +85,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Two-column row */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 28 }}>
+      <div className="two-column-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 28 }}>
 
         {/* Recent conversations */}
         <div style={{ background: "white", borderRadius: 14, border: "1px solid var(--color-border)", overflow: "hidden" }}>
