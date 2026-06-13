@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export interface Order {
   id: string;
+  queue_number: number;
   conversation_id: string;
   business_id: string;
   description: string;

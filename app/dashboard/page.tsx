@@ -40,7 +40,7 @@ export default async function DashboardPage() {
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const firstName = user?.email?.split("@")[0] ?? "there";
+  const displayName = business?.name ?? "there";
 
   return (
     <div className="dashboard-scroll-container" style={{ padding: 32, overflowY: "auto", height: "100%" }}>
@@ -53,10 +53,10 @@ export default async function DashboardPage() {
       {/* Greeting */}
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--color-text-primary)", letterSpacing: "-0.4px" }}>
-          {greeting}, {firstName} 👋
+          {greeting}, {displayName} 👋
         </h1>
         <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginTop: 4 }}>
-          Here's what's happening with {business?.name ?? "your business"} today.
+          Here's what's happening with your business today.
         </p>
       </div>
 

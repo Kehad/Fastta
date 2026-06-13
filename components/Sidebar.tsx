@@ -14,6 +14,7 @@ const navItems = [
   {
     section: "Engage",
     items: [
+      { href: "/dashboard/orders",    label: "Orders",      icon: <DashIcon /> },
       { href: "/dashboard/messages",  label: "Messages",    icon: <MsgIcon /> },
       { href: "/dashboard/menu",      label: "Menu",        icon: <MenuIcon /> },
       { href: "/dashboard/qr",        label: "QR Codes",    icon: <QRIcon /> },

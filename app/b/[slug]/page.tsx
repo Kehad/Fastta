@@ -40,6 +40,28 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const messages = useMessages(started ? conversationId : null);
   const { orders } = useOrders(started ? conversationId : null);
 
+  const [queuePositions, setQueuePositions] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const activeOrders = orders.filter(o => o.payment_status === "confirmed" && o.order_status !== "completed");
+    if (activeOrders.length === 0) return;
+
+    const fetchQueue = async () => {
+      const positions: Record<string, number> = {};
+      for (const o of activeOrders) {
+        const { data } = await supabase.rpc("get_queue_position", { p_order_id: o.id });
+        if (data !== null) {
+          positions[o.id] = data;
+        }
+      }
+      setQueuePositions(positions);
+    };
+
+    fetchQueue();
+    const interval = setInterval(fetchQueue, 10000);
+    return () => clearInterval(interval);
+  }, [orders, supabase]);
+
   useEffect(() => {
     // Load location + business info
     supabase
@@ -268,6 +290,18 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                               {order.order_status === "processing" ? "🔵 Processing" : order.order_status === "ready" ? "🟣 Ready" : order.order_status === "completed" ? "✅ Completed" : "Created"}
                             </span>
                           </div>
+
+                          {order.payment_status === "confirmed" && order.order_status !== "completed" && (
+                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, fontSize: 12, fontWeight: 600 }}>
+                              <span style={{ color: "#6B6B8A" }}>Ticket #{order.queue_number || "--"}</span>
+                              <span style={{ color: brand }}>
+                                {queuePositions[order.id] !== undefined 
+                                  ? (queuePositions[order.id] === 0 ? "You're next!" : `${queuePositions[order.id]} orders ahead`) 
+                                  : "Calculating..."}
+                              </span>
+                            </div>
+                          )}
+
 
                           {order.payment_status === "awaiting_payment" && (
                             <button onClick={() => setPaymentSession({ id: order.id, amount: order.total_amount })} style={{ width: "100%", padding: "12px", borderRadius: 12, border: "none", background: brand, color: "white", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
