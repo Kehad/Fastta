@@ -6,9 +6,11 @@ import { createClient } from "@/lib/supabase/client";
 export interface Message {
   id: string;
   conversation_id: string;
-  sender: "customer" | "staff";
+  sender: "customer" | "staff" | "system";
   body: string;
   created_at: string;
+  type?: string;
+  metadata?: any;
 }
 
 export function useMessages(conversationId: string | null) {

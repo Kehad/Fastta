@@ -1,14 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useMessages, Message } from "@/hooks/useMessages";
+import { useOrders, Order } from "@/hooks/useOrders";
 import { createClient } from "@/lib/supabase/client";
-
-interface Message {
-  id: string;
-  sender: "customer" | "staff";
-  body: string;
-  created_at: string;
-}
 
 interface MenuItem {
   id: string;
@@ -27,8 +22,8 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [started, setStarted] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [bizId, setBizId] = useState<string | null>(null);
   const [bizName, setBizName] = useState("");
   const [bizLogo, setBizLogo] = useState<string | null>(null);
   const [locName, setLocName] = useState("");
@@ -38,19 +33,25 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [cart, setCart] = useState<{ item: MenuItem; qty: number }[]>([]);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  
+  const [paymentSession, setPaymentSession] = useState<{ id: string, amount: number } | null>(null);
+
   const supabase = createClient();
+  const messages = useMessages(started ? conversationId : null);
+  const { orders } = useOrders(started ? conversationId : null);
 
   useEffect(() => {
     // Load location + business info
     supabase
       .from("locations")
-      .select("name, businesses(name, type, logo_url)")
+      .select("name, businesses(id, name, type, logo_url)")
       .eq("slug", params.slug)
       .single()
       .then(({ data }) => {
         if (data) {
           setLocName(data.name);
           const biz = data.businesses as any;
+          setBizId(biz?.id ?? null);
           setBizName(biz?.name ?? "");
           setBizLogo(biz?.logo_url ?? null);
           setBizType(biz?.type ?? "");
@@ -75,36 +76,6 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
       setStarted(true);
     }
   }, [params.slug]);
-
-  useEffect(() => {
-    if (!conversationId) return;
-
-    // Load messages
-    supabase
-      .from("messages")
-      .select("*")
-      .eq("conversation_id", conversationId)
-      .order("created_at")
-      .then(({ data }) => setMessages(data ?? []));
-
-    // Realtime subscription
-    const channel = supabase
-      .channel(`customer_conv_${conversationId}`)
-      .on("postgres_changes", {
-        event: "INSERT",
-        schema: "public",
-        table: "messages",
-        filter: `conversation_id=eq.${conversationId}`,
-      }, (payload) => {
-        setMessages((prev) => {
-          if (prev.find((m) => m.id === payload.new.id)) return prev;
-          return [...prev, payload.new as Message];
-        });
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [conversationId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -148,12 +119,50 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   };
 
   const placeOrder = async () => {
-    if (cart.length === 0 || !conversationId) return;
-    const orderText = "🛒 Order:\n" + cart.map((c) => `• ${c.item.name} x${c.qty} — ₦${(c.item.price * c.qty).toLocaleString()}`).join("\n")
-      + `\n\nTotal: ₦${cart.reduce((s, c) => s + c.item.price * c.qty, 0).toLocaleString()}`;
-    await sendMessage(orderText);
+    if (cart.length === 0 || !conversationId || !bizId) return;
+    
+    const description = cart.map((c) => `${c.qty}x ${c.item.name}`).join(", ");
+    const total_amount = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
+
+    // 1. Create order
+    const { data: orderData, error } = await supabase
+      .from("orders")
+      .insert({
+        conversation_id: conversationId,
+        business_id: bizId,
+        description,
+        total_amount,
+        payment_status: "awaiting_payment",
+        order_status: "created"
+      })
+      .select()
+      .single();
+
+    if (error || !orderData) {
+      alert("Failed to create order");
+      return;
+    }
+
+    // 2. Insert order_card message so business and customer see it in chat
+    await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender: "customer",
+      body: "Invoice",
+      type: "order_card",
+      metadata: { order_id: orderData.id }
+    });
+
+    // 3. Insert timeline event
+    await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender: "system",
+      body: "✓ Order Created",
+      type: "timeline_event",
+    });
+
     setCart([]);
     setTab("chat");
+    setPaymentSession({ id: orderData.id, amount: total_amount }); // Instantly prompt to pay
   };
 
   const cartTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
@@ -224,22 +233,70 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
               {messages.length === 0 && (
                 <div style={{ textAlign: "center", color: "#A0A0BC", fontSize: 13, marginTop: 24 }}>Send a message to get started</div>
               )}
-              {messages.map((msg) => (
-                <div key={msg.id} style={{ display: "flex", flexDirection: "column", alignItems: msg.sender === "customer" ? "flex-end" : "flex-start", gap: 3 }}>
-                  <div style={{
-                    maxWidth: "78%", padding: "10px 14px", borderRadius: 14,
-                    borderBottomLeftRadius: msg.sender === "staff" ? 3 : 14,
-                    borderBottomRightRadius: msg.sender === "customer" ? 3 : 14,
-                    background: msg.sender === "customer" ? brand : "#EBEBF5",
-                    color: msg.sender === "customer" ? "white" : "#1A1A2E",
-                    fontSize: 14, lineHeight: 1.55, whiteSpace: "pre-wrap",
-                  }}>{msg.body}</div>
-                  <span style={{ fontSize: 10, color: "#A0A0BC" }}>
-                    {msg.sender === "staff" ? `${bizName} · ` : ""}
-                    {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                </div>
-              ))}
+              {messages.map((msg) => {
+                if (msg.type === "timeline_event") {
+                  return (
+                    <div key={msg.id} style={{ display: "flex", justifyContent: "center", margin: "8px 0" }}>
+                      <div style={{ background: "#EBEBF5", padding: "4px 12px", borderRadius: 12, fontSize: 11, color: "#6B6B8A", fontWeight: 600 }}>
+                        {msg.body}
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (msg.type === "order_card") {
+                  const order = orders.find(o => o.id === msg.metadata?.order_id);
+                  if (!order) return <div key={msg.id} />;
+                  return (
+                    <div key={msg.id} style={{ display: "flex", justifyContent: "center", margin: "16px 0", width: "100%" }}>
+                      <div style={{ width: "90%", background: "white", borderRadius: 16, border: "1px solid #EBEBF5", overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.06)" }}>
+                        <div style={{ padding: "16px", borderBottom: "1px dashed #EBEBF5" }}>
+                          <div style={{ fontSize: 12, color: "#6B6B8A", marginBottom: 6 }}>Invoice #{order.id.slice(0,6).toUpperCase()}</div>
+                          <div style={{ fontSize: 24, fontWeight: 800, color: "#1A1A2E", marginBottom: 10 }}>₦{order.total_amount.toLocaleString()}</div>
+                          <div style={{ fontSize: 13, color: "#1A1A2E", lineHeight: 1.5 }}>{order.description}</div>
+                        </div>
+                        <div style={{ padding: "16px", background: "#F7F6FF" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, fontSize: 12, fontWeight: 600 }}>
+                            <span style={{ color: "#6B6B8A" }}>Status</span>
+                            <span style={{ color: order.payment_status === "confirmed" ? "#0F6E56" : order.payment_status === "pending" ? "#854F0B" : "#1A1A2E" }}>
+                              {order.payment_status === "confirmed" ? "🟢 Payment Confirmed" : order.payment_status === "pending" ? "🟡 Payment Pending" : "⚪ Awaiting Payment"}
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, fontSize: 12, fontWeight: 600 }}>
+                            <span style={{ color: "#6B6B8A" }}>Order</span>
+                            <span style={{ color: "#1A1A2E" }}>
+                              {order.order_status === "processing" ? "🔵 Processing" : order.order_status === "ready" ? "🟣 Ready" : order.order_status === "completed" ? "✅ Completed" : "Created"}
+                            </span>
+                          </div>
+
+                          {order.payment_status === "awaiting_payment" && (
+                            <button onClick={() => setPaymentSession({ id: order.id, amount: order.total_amount })} style={{ width: "100%", padding: "12px", borderRadius: 12, border: "none", background: brand, color: "white", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+                              Pay Now
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={msg.id} style={{ display: "flex", flexDirection: "column", alignItems: msg.sender === "customer" ? "flex-end" : "flex-start", gap: 3 }}>
+                    <div style={{
+                      maxWidth: "78%", padding: "10px 14px", borderRadius: 14,
+                      borderBottomLeftRadius: msg.sender === "staff" ? 3 : 14,
+                      borderBottomRightRadius: msg.sender === "customer" ? 3 : 14,
+                      background: msg.sender === "customer" ? brand : "#EBEBF5",
+                      color: msg.sender === "customer" ? "white" : "#1A1A2E",
+                      fontSize: 14, lineHeight: 1.55, whiteSpace: "pre-wrap",
+                    }}>{msg.body}</div>
+                    <span style={{ fontSize: 10, color: "#A0A0BC" }}>
+                      {msg.sender === "staff" ? `${bizName} · ` : ""}
+                      {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                );
+              })}
               <div ref={bottomRef} />
             </div>
             <div style={{ padding: "12px 16px", borderTop: "1px solid #EBEBF5", display: "flex", gap: 10, alignItems: "center" }}>
@@ -322,13 +379,70 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                   </div>
                 </div>
                 <button onClick={placeOrder} style={{ width: "100%", padding: "11px", borderRadius: 10, background: brand, color: "white", border: "none", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
-                  Send order to staff →
+                  Pay Now
                 </button>
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Payment Modal */}
+      {paymentSession && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", display: "flex", alignItems: "flex-end", zIndex: 1000, justifyContent: "center" }}>
+          <div style={{ width: "100%", maxWidth: 420, background: "white", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: "32px 24px", animation: "slideUp 0.3s ease-out" }}>
+            <h3 style={{ margin: "0 0 24px 0", fontSize: 20, color: "#1A1A2E", textAlign: "center" }}>Make Payment</h3>
+            
+            <div style={{ background: "#F7F6FF", borderRadius: 16, padding: 20, marginBottom: 24 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
+                <span style={{ color: "#6B6B8A", fontSize: 13 }}>Bank Name</span>
+                <span style={{ color: "#1A1A2E", fontSize: 13, fontWeight: 700 }}>Moniepoint MFB</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
+                <span style={{ color: "#6B6B8A", fontSize: 13 }}>Account Name</span>
+                <span style={{ color: "#1A1A2E", fontSize: 13, fontWeight: 700 }}>{bizName || "Demo Business"}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, alignItems: "center" }}>
+                <span style={{ color: "#6B6B8A", fontSize: 13 }}>Account Number</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: "#1A1A2E", fontSize: 16, fontWeight: 800 }}>1234567890</span>
+                  <button onClick={() => alert("Copied!")} style={{ background: "none", border: "none", color: brand, cursor: "pointer", fontSize: 12, fontWeight: 700 }}>Copy</button>
+                </div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 16, borderTop: "1px dashed #D1D1E0" }}>
+                <span style={{ color: "#6B6B8A", fontSize: 13 }}>Amount to Pay</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: "#1A1A2E", fontSize: 18, fontWeight: 800 }}>₦{paymentSession.amount.toLocaleString()}</span>
+                  <button onClick={() => alert("Copied!")} style={{ background: "none", border: "none", color: brand, cursor: "pointer", fontSize: 12, fontWeight: 700 }}>Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <button 
+              onClick={async () => {
+                const orderId = paymentSession.id;
+                setPaymentSession(null);
+                await supabase.from("orders").update({ payment_status: "pending" }).eq("id", orderId);
+                await supabase.from("messages").insert({
+                  conversation_id: conversationId,
+                  sender: "system",
+                  body: "🟡 Payment Pending - We are confirming your payment.",
+                  type: "timeline_event",
+                });
+              }}
+              style={{ width: "100%", padding: "16px", borderRadius: 14, border: "none", background: brand, color: "white", fontSize: 16, fontWeight: 700, cursor: "pointer", marginBottom: 12 }}
+            >
+              I've Made Payment
+            </button>
+            <button 
+              onClick={() => setPaymentSession(null)}
+              style={{ width: "100%", padding: "14px", borderRadius: 14, border: "none", background: "transparent", color: "#6B6B8A", fontSize: 15, fontWeight: 600, cursor: "pointer" }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

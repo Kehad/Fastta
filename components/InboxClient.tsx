@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useConversations } from "@/hooks/useConversations";
 import { useMessages } from "@/hooks/useMessages";
+import { useOrders, Order } from "@/hooks/useOrders";
 import { createClient } from "@/lib/supabase/client";
 
 interface Conversation {
@@ -49,10 +50,15 @@ export default function InboxClient({ businessId, initialConversations }: Props)
   const [replyText, setReplyText] = useState("");
   const [search, setSearch] = useState("");
   const [mobileView, setMobileView] = useState<"list" | "chat">("list");
+  
+  const [showOrderModal, setShowOrderModal] = useState(false);
+  const [orderDesc, setOrderDesc] = useState("");
+  const [orderAmount, setOrderAmount] = useState("");
 
   const { conversations } = useConversations(businessId);
   const allConvs = conversations.length ? conversations : initialConversations;
   const messages = useMessages(activeId);
+  const { orders } = useOrders(activeId);
   const supabase = createClient();
 
   const filtered = allConvs.filter((c) => {
@@ -74,6 +80,66 @@ export default function InboxClient({ businessId, initialConversations }: Props)
       .update({ last_message_at: new Date().toISOString() })
       .eq("id", activeId);
     setReplyText("");
+  };
+
+  const createOrder = async () => {
+    if (!orderDesc.trim() || !orderAmount || !activeId || !businessId) return;
+    
+    // 1. Create order
+    const { data: orderData, error: orderError } = await supabase
+      .from("orders")
+      .insert({
+        conversation_id: activeId,
+        business_id: businessId,
+        description: orderDesc,
+        total_amount: parseFloat(orderAmount),
+        payment_status: "awaiting_payment",
+        order_status: "created"
+      })
+      .select()
+      .single();
+
+    if (orderError || !orderData) {
+      alert("Failed to create order");
+      return;
+    }
+
+    // 2. Insert order_card message
+    await supabase.from("messages").insert({
+      conversation_id: activeId,
+      sender: "system",
+      body: "Invoice Sent",
+      type: "order_card",
+      metadata: { order_id: orderData.id }
+    });
+
+    // 3. Insert timeline event
+    await supabase.from("messages").insert({
+      conversation_id: activeId,
+      sender: "system",
+      body: "✓ Order Created",
+      type: "timeline_event",
+    });
+
+    await supabase
+      .from("conversations")
+      .update({ last_message_at: new Date().toISOString() })
+      .eq("id", activeId);
+
+    setShowOrderModal(false);
+    setOrderDesc("");
+    setOrderAmount("");
+  };
+
+  const updateOrderStatus = async (orderId: string, payload: any, timelineText: string) => {
+    if (!activeId) return;
+    await supabase.from("orders").update(payload).eq("id", orderId);
+    await supabase.from("messages").insert({
+      conversation_id: activeId,
+      sender: "system",
+      body: timelineText,
+      type: "timeline_event",
+    });
   };
 
   return (
@@ -294,42 +360,101 @@ export default function InboxClient({ businessId, initialConversations }: Props)
                 gap: 16,
               }}
             >
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: msg.sender === "staff" ? "flex-end" : "flex-start",
-                    gap: 4,
-                  }}
-                >
+              {messages.map((msg) => {
+                if (msg.type === "timeline_event") {
+                  return (
+                    <div key={msg.id} style={{ display: "flex", justifyContent: "center", margin: "8px 0" }}>
+                      <div style={{ background: "rgba(0,0,0,0.04)", padding: "4px 12px", borderRadius: 12, fontSize: 11, color: "var(--color-text-secondary)", fontWeight: 600, border: "1px solid rgba(0,0,0,0.04)" }}>
+                        {msg.body}
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (msg.type === "order_card") {
+                  const order = orders.find(o => o.id === msg.metadata?.order_id);
+                  if (!order) return <div key={msg.id} />;
+                  return (
+                    <div key={msg.id} style={{ display: "flex", justifyContent: "center", margin: "16px 0", width: "100%" }}>
+                      <div style={{ width: "100%", maxWidth: 300, background: "white", borderRadius: 16, border: "1px solid var(--color-border)", overflow: "hidden", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }}>
+                        <div style={{ padding: "16px", borderBottom: "1px dashed var(--color-border)" }}>
+                          <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 8 }}>Invoice #{order.id.slice(0,6).toUpperCase()}</div>
+                          <div style={{ fontSize: 24, fontWeight: 800, color: "var(--color-text-primary)", marginBottom: 12 }}>₦{order.total_amount.toLocaleString()}</div>
+                          <div style={{ fontSize: 13, color: "var(--color-text-primary)", lineHeight: 1.5 }}>{order.description}</div>
+                        </div>
+                        <div style={{ padding: "16px", background: "#FAFAFA" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, fontSize: 12, fontWeight: 600 }}>
+                            <span style={{ color: "var(--color-text-secondary)" }}>Payment</span>
+                            <span style={{ color: order.payment_status === "confirmed" ? "#0F6E56" : order.payment_status === "pending" ? "#854F0B" : "var(--color-text-primary)" }}>
+                              {order.payment_status === "confirmed" ? "🟢 Confirmed" : order.payment_status === "pending" ? "🟡 Pending" : "⚪ Awaiting"}
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, fontSize: 12, fontWeight: 600 }}>
+                            <span style={{ color: "var(--color-text-secondary)" }}>Order</span>
+                            <span style={{ color: "var(--color-text-primary)" }}>
+                              {order.order_status === "processing" ? "🔵 Processing" : order.order_status === "ready" ? "🟣 Ready" : order.order_status === "completed" ? "✅ Completed" : "Created"}
+                            </span>
+                          </div>
+
+                          {/* Business Actions */}
+                          {order.payment_status === "pending" && (
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <button onClick={() => updateOrderStatus(order.id, { payment_status: "confirmed" }, "✓ Payment Confirmed")} style={{ flex: 1, padding: "8px", borderRadius: 8, border: "none", background: "#0F6E56", color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Confirm</button>
+                              <button onClick={() => updateOrderStatus(order.id, { payment_status: "rejected" }, "✕ Payment Rejected")} style={{ flex: 1, padding: "8px", borderRadius: 8, border: "1px solid #D32F2F", background: "white", color: "#D32F2F", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Reject</button>
+                            </div>
+                          )}
+                          {order.payment_status === "confirmed" && order.order_status === "created" && (
+                            <button onClick={() => updateOrderStatus(order.id, { order_status: "processing" }, "✓ Order Processing Started")} style={{ width: "100%", padding: "8px", borderRadius: 8, border: "none", background: "var(--color-brand)", color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Start Processing</button>
+                          )}
+                          {order.order_status === "processing" && (
+                            <button onClick={() => updateOrderStatus(order.id, { order_status: "ready" }, "✓ Order Ready for Pickup/Delivery")} style={{ width: "100%", padding: "8px", borderRadius: 8, border: "none", background: "#7B61FF", color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Mark as Ready</button>
+                          )}
+                          {order.order_status === "ready" && (
+                            <button onClick={() => updateOrderStatus(order.id, { order_status: "completed" }, "✓ Order Completed")} style={{ width: "100%", padding: "8px", borderRadius: 8, border: "none", background: "#333", color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Mark as Completed</button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                // Normal message
+                return (
                   <div
+                    key={msg.id}
                     style={{
-                      maxWidth: "60%",
-                      padding: "10px 14px",
-                      borderRadius: 14,
-                      borderBottomLeftRadius: msg.sender === "customer" ? 4 : 14,
-                      borderBottomRightRadius: msg.sender === "staff" ? 4 : 14,
-                      background: "var(--color-bubble-in)",
-                      color: "var(--color-bubble-text)",
-                      fontSize: 14,
-                      lineHeight: 1.55,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: msg.sender === "staff" ? "flex-end" : "flex-start",
+                      gap: 4,
                     }}
                   >
-                    {msg.body}
+                    <div
+                      style={{
+                        maxWidth: "60%",
+                        padding: "10px 14px",
+                        borderRadius: 14,
+                        borderBottomLeftRadius: msg.sender === "customer" ? 4 : 14,
+                        borderBottomRightRadius: msg.sender === "staff" ? 4 : 14,
+                        background: "var(--color-bubble-in)",
+                        color: "var(--color-bubble-text)",
+                        fontSize: 14,
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      {msg.body}
+                    </div>
+                    <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>
+                      {new Date(msg.created_at).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
                   </div>
-                  <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>
-                    {new Date(msg.created_at).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            {/* Reply bar */}
             <div
               style={{
                 padding: "14px 24px",
@@ -339,6 +464,28 @@ export default function InboxClient({ businessId, initialConversations }: Props)
                 gap: 12,
               }}
             >
+              <button
+                onClick={() => setShowOrderModal(true)}
+                style={{
+                  background: "var(--color-brand)",
+                  color: "white",
+                  border: "none",
+                  borderRadius: 20,
+                  padding: "6px 14px",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  whiteSpace: "nowrap"
+                }}
+              >
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Send Invoice
+              </button>
               <input
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
@@ -384,6 +531,46 @@ export default function InboxClient({ businessId, initialConversations }: Props)
           </div>
         )}
       </div>
+
+      {showOrderModal && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
+          <div style={{ background: "white", padding: 24, borderRadius: 16, width: "90%", maxWidth: 400 }}>
+            <h3 style={{ margin: "0 0 16px 0", fontSize: 18, color: "var(--color-text-primary)" }}>Create Invoice</h3>
+            
+            <label style={{ display: "block", marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 4 }}>Order Description *</div>
+              <textarea 
+                value={orderDesc} 
+                onChange={e => setOrderDesc(e.target.value)} 
+                placeholder="e.g. 2 Shawarmas, 1 Coke"
+                style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid var(--color-border)", minHeight: 80, boxSizing: "border-box", outline: "none", fontFamily: "inherit" }}
+              />
+            </label>
+
+            <label style={{ display: "block", marginBottom: 20 }}>
+              <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 4 }}>Total Amount (₦) *</div>
+              <input 
+                type="number" 
+                value={orderAmount} 
+                onChange={e => setOrderAmount(e.target.value)} 
+                placeholder="4500"
+                style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid var(--color-border)", boxSizing: "border-box", outline: "none" }}
+              />
+            </label>
+
+            <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+              <button 
+                onClick={() => setShowOrderModal(false)}
+                style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "#F0F0F0", color: "#333", cursor: "pointer", fontWeight: 600 }}
+              >Cancel</button>
+              <button 
+                onClick={createOrder}
+                style={{ padding: "10px 16px", borderRadius: 8, border: "none", background: "var(--color-brand)", color: "white", cursor: "pointer", fontWeight: 600 }}
+              >Send Invoice</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

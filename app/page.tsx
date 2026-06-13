@@ -184,8 +184,8 @@ export default function LandingPage() {
           maxWidth: 760, color: "#0A0A0F", position: "relative", zIndex: 1,
           animationDelay: "0.1s"
         }}>
-          Your tables deserve<br />
-          <span style={{ color: "#fb8500" }}>faster service.</span>
+          Your Customer deserve<br />
+          <span style={{ color: "#fb8500" }}>a better experience.</span>
         </h1>
 
         <p className="fade-up" style={{
