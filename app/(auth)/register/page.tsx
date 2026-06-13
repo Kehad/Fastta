@@ -78,7 +78,7 @@ export default function RegisterPage() {
     <div style={{ minHeight: "100vh", display: "flex", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
       
       {/* Left Column - Image (Mirrored from Login) */}
-      <div style={{ flex: 1, display: "none", '@media (min-width: 900px)': { display: "flex" }, background: "#111", position: "relative" }} className="image-column">
+      <div style={{ flex: 1, display: "none", background: "#111", position: "relative" }} className="image-column">
         <style dangerouslySetInnerHTML={{ __html: `
           @media (min-width: 900px) {
             .image-column { display: flex !important; }
