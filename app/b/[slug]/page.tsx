@@ -43,6 +43,11 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [themeColor, setThemeColor] = useState("#fb8500");
   const [confirmingOrder, setConfirmingOrder] = useState(false);
   const [paymentSession, setPaymentSession] = useState<{ id: string, amount: number } | null>(null);
+  
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [feedbackComment, setFeedbackComment] = useState("");
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
 
   const supabase = createClient();
   const messages = useMessages(started ? conversationId : null);
@@ -69,6 +74,16 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     const interval = setInterval(fetchQueue, 10000);
     return () => clearInterval(interval);
   }, [orders, supabase]);
+
+  useEffect(() => {
+    if (orders.some(o => o.order_status === "completed") && !feedbackSubmitted) {
+      const hasSeen = sessionStorage.getItem(`fastta_feedback_seen_${params.slug}`);
+      if (!hasSeen) {
+        setShowFeedbackModal(true);
+        sessionStorage.setItem(`fastta_feedback_seen_${params.slug}`, "true");
+      }
+    }
+  }, [orders, feedbackSubmitted, params.slug]);
 
   useEffect(() => {
     // Load location + business info
@@ -228,6 +243,27 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     setCart([]);
     setTab("chat");
     setConfirmingOrder(false);
+  };
+
+  const submitFeedback = async () => {
+    if (!bizId || !conversationId) return;
+    
+    await supabase.from("feedback").insert({
+      business_id: bizId,
+      conversation_id: conversationId,
+      rating: feedbackRating,
+      comment: feedbackComment
+    });
+
+    setFeedbackSubmitted(true);
+    setShowFeedbackModal(false);
+    
+    await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender: "system",
+      body: `⭐ Customer left a ${feedbackRating}-star review.`,
+      type: "timeline_event",
+    });
   };
 
   const cartTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
@@ -606,11 +642,59 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
               onClick={() => setPaymentSession(null)}
               style={{ width: "100%", padding: "14px", borderRadius: 14, border: "none", background: "transparent", color: "#6B6B8A", fontSize: 15, fontWeight: 600, cursor: "pointer" }}
             >
-              Cancel
+              <span style={{ color: "#6B6B8A", fontSize: 15, fontWeight: 600 }}>I&apos;ve already paid</span>
             </button>
           </div>
         </div>
       )}
+
+      {/* Feedback Modal */}
+      {showFeedbackModal && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", display: "flex", alignItems: "flex-end", zIndex: 1000, justifyContent: "center" }}>
+          <div style={{ width: "100%", maxWidth: 420, background: "white", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: "32px 24px", animation: "slideUp 0.3s ease-out" }}>
+            <h3 style={{ margin: "0 0 16px 0", fontSize: 20, color: "#1A1A2E", textAlign: "center" }}>How was your food?</h3>
+            <p style={{ textAlign: "center", color: "#6B6B8A", fontSize: 14, marginBottom: 24 }}>Please rate your experience with us.</p>
+            
+            <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 24 }}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onClick={() => setFeedbackRating(star)}
+                  style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                >
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill={star <= feedbackRating ? "#FFB800" : "#EBEBF5"}>
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              value={feedbackComment}
+              onChange={(e) => setFeedbackComment(e.target.value)}
+              placeholder="Any comments? (Optional)"
+              style={{ width: "100%", padding: 16, borderRadius: 12, border: "1px solid #EBEBF5", fontSize: 14, background: "#FAFAFA", resize: "none", outline: "none", minHeight: 100, marginBottom: 24, fontFamily: "inherit" }}
+            />
+
+            <button 
+              onClick={submitFeedback}
+              style={{ width: "100%", padding: "16px", borderRadius: 14, border: "none", background: brand, color: "white", fontSize: 16, fontWeight: 700, cursor: "pointer", marginBottom: 12 }}
+            >
+              Submit Feedback
+            </button>
+            <button 
+              onClick={() => {
+                setShowFeedbackModal(false);
+                setFeedbackSubmitted(true);
+              }}
+              style={{ width: "100%", padding: "14px", borderRadius: 14, border: "none", background: "transparent", color: "#6B6B8A", fontSize: 15, fontWeight: 600, cursor: "pointer" }}
+            >
+              No, Thanks
+            </button>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
