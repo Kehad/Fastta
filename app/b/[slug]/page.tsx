@@ -20,7 +20,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [name, setName] = useState("");
   const [tableNumber, setTableNumber] = useState("");
   const [guestCount, setGuestCount] = useState(1);
-  const [orderType, setOrderType] = useState<"eat_in" | "take_out">("eat_in");
+  const [orderType, setOrderType] = useState<"eat_in" | "take_out" | "delivery">("eat_in");
   const [started, setStarted] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
@@ -40,6 +40,11 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [bizEnableQueue, setBizEnableQueue] = useState(false);
   const [allowEatIn, setAllowEatIn] = useState(true);
   const [allowTakeOut, setAllowTakeOut] = useState(true);
+  const [allowDelivery, setAllowDelivery] = useState(false);
+  const [packagingFee, setPackagingFee] = useState(0);
+  const [deliveryAreas, setDeliveryAreas] = useState<{id: string, area_name: string, delivery_fee: number}[]>([]);
+  const [selectedDeliveryAreaId, setSelectedDeliveryAreaId] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
   const [themeColor, setThemeColor] = useState("#fb8500");
   const [confirmingOrder, setConfirmingOrder] = useState(false);
   const [paymentSession, setPaymentSession] = useState<{ id: string, amount: number } | null>(null);
@@ -89,7 +94,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     // Load location + business info
     supabase
       .from("locations")
-      .select("name, businesses(id, name, type, logo_url, enable_queue, allow_eat_in, allow_take_out, theme_color)")
+      .select("name, businesses(id, name, type, logo_url, enable_queue, allow_eat_in, allow_take_out, allow_delivery, packaging_fee, theme_color, delivery_areas(id, area_name, delivery_fee))")
       .eq("slug", params.slug)
       .single()
       .then(({ data }) => {
@@ -103,8 +108,12 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
           setBizEnableQueue(!!biz?.enable_queue);
           setAllowEatIn(biz?.allow_eat_in ?? true);
           setAllowTakeOut(biz?.allow_take_out ?? true);
+          setAllowDelivery(biz?.allow_delivery ?? false);
+          setPackagingFee(biz?.packaging_fee ?? 0);
+          setDeliveryAreas(biz?.delivery_areas ?? []);
           setThemeColor(biz?.theme_color ?? "#fb8500");
-          if (biz?.allow_take_out && !biz?.allow_eat_in) setOrderType("take_out");
+          if (!biz?.allow_eat_in && biz?.allow_take_out) setOrderType("take_out");
+          else if (!biz?.allow_eat_in && !biz?.allow_take_out && biz?.allow_delivery) setOrderType("delivery");
         }
       });
 
@@ -135,14 +144,37 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   }, [messages]);
 
   const startChat = async () => {
-    if (!name.trim() || !tableNumber.trim()) {
-      alert("Please provide your name and table number.");
+    if (!name.trim()) {
+      alert("Please provide your name.");
       return;
     }
+    if (orderType === "eat_in" && !tableNumber.trim()) {
+      alert("Please provide your table number.");
+      return;
+    }
+    if (orderType === "delivery") {
+      if (!selectedDeliveryAreaId) {
+        alert("Please select a delivery area.");
+        return;
+      }
+      if (!deliveryAddress.trim()) {
+        alert("Please provide your delivery address.");
+        return;
+      }
+    }
+    
     const res = await fetch("/api/conversation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: params.slug, customer_name: name, table_number: tableNumber, guest_count: guestCount, order_type: orderType }),
+      body: JSON.stringify({ 
+        slug: params.slug, 
+        customer_name: name, 
+        table_number: orderType === "eat_in" ? tableNumber : "N/A", 
+        guest_count: guestCount, 
+        order_type: orderType,
+        delivery_area: orderType === "delivery" ? deliveryAreas.find(a => a.id === selectedDeliveryAreaId)?.area_name : null,
+        delivery_address: orderType === "delivery" ? deliveryAddress : null
+      }),
     });
     const data = await res.json();
     if (data.conversation_id) {
@@ -202,7 +234,10 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
       description = cart.map((c) => `${c.qty}x ${c.item.name}`).join(", ");
     }
     
-    const total_amount = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
+    const baseTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
+    const activeDeliveryFee = orderType === "delivery" && selectedDeliveryAreaId ? (deliveryAreas.find(a => a.id === selectedDeliveryAreaId)?.delivery_fee || 0) : 0;
+    const activePackagingFee = orderType === "take_out" ? packagingFee : 0;
+    const total_amount = baseTotal + activeDeliveryFee + activePackagingFee;
 
     // 1. Create order
     const { data: orderData, error } = await supabase
@@ -213,7 +248,9 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
         description,
         total_amount,
         payment_status: "awaiting_payment",
-        order_status: "created"
+        order_status: "created",
+        packaging_fee: activePackagingFee,
+        delivery_fee: activeDeliveryFee
       })
       .select()
       .single();
@@ -266,7 +303,10 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     });
   };
 
-  const cartTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
+  const baseTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
+  const activeDeliveryFee = orderType === "delivery" && selectedDeliveryAreaId ? (deliveryAreas.find(a => a.id === selectedDeliveryAreaId)?.delivery_fee || 0) : 0;
+  const activePackagingFee = orderType === "take_out" ? packagingFee : 0;
+  const cartTotal = baseTotal + activeDeliveryFee + activePackagingFee;
   const hasMenu = menuItems.length > 0;
   const categories = Array.from(new Set(menuItems.map((m) => m.category ?? "Other")));
 
@@ -311,17 +351,12 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
             <div style={{ background: brandLight, borderRadius: 12, padding: "14px 16px", fontSize: 13, color: brand, lineHeight: 1.6 }}>
               👋 Chat with us directly — no app needed.
             </div>
-            {[
-              { label: "Your name", value: name, set: setName, placeholder: "e.g. Amara" },
-              { label: "Table number", value: tableNumber, set: setTableNumber, placeholder: "e.g. 4" },
-            ].map((f) => (
-              <div key={f.label}>
-                <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>{f.label}</label>
-                <input value={f.value} onChange={(e) => f.set(e.target.value)}
-                  placeholder={f.placeholder}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
-              </div>
-            ))}
+            <div>
+              <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Your name</label>
+              <input value={name} onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Amara"
+                style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+            </div>
 
             <div>
               <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Number of plates</label>
@@ -329,21 +364,58 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                 style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
             </div>
 
-            {allowEatIn && allowTakeOut ? (
+            {(allowEatIn || allowTakeOut || allowDelivery) && (
               <div>
                 <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Order Type</label>
-                <div style={{ display: "flex", gap: 10 }}>
-                  <button onClick={() => setOrderType("eat_in")} style={{ flex: 1, padding: "10px", borderRadius: 10, border: `1px solid ${orderType === "eat_in" ? brand : "#EBEBF5"}`, background: orderType === "eat_in" ? brandLight : "white", color: orderType === "eat_in" ? brand : "#1A1A2E", fontWeight: 600, cursor: "pointer", transition: "0.2s" }}>Eat In</button>
-                  <button onClick={() => setOrderType("take_out")} style={{ flex: 1, padding: "10px", borderRadius: 10, border: `1px solid ${orderType === "take_out" ? brand : "#EBEBF5"}`, background: orderType === "take_out" ? brandLight : "white", color: orderType === "take_out" ? brand : "#1A1A2E", fontWeight: 600, cursor: "pointer", transition: "0.2s" }}>Take Out</button>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {allowEatIn && (
+                    <button onClick={() => setOrderType("eat_in")} style={{ flex: 1, minWidth: 80, padding: "10px", borderRadius: 10, border: `1px solid ${orderType === "eat_in" ? brand : "#EBEBF5"}`, background: orderType === "eat_in" ? brandLight : "white", color: orderType === "eat_in" ? brand : "#1A1A2E", fontWeight: 600, cursor: "pointer", transition: "0.2s" }}>Eat In</button>
+                  )}
+                  {allowTakeOut && (
+                    <button onClick={() => setOrderType("take_out")} style={{ flex: 1, minWidth: 80, padding: "10px", borderRadius: 10, border: `1px solid ${orderType === "take_out" ? brand : "#EBEBF5"}`, background: orderType === "take_out" ? brandLight : "white", color: orderType === "take_out" ? brand : "#1A1A2E", fontWeight: 600, cursor: "pointer", transition: "0.2s" }}>Take Out</button>
+                  )}
+                  {allowDelivery && (
+                    <button onClick={() => setOrderType("delivery")} style={{ flex: 1, minWidth: 80, padding: "10px", borderRadius: 10, border: `1px solid ${orderType === "delivery" ? brand : "#EBEBF5"}`, background: orderType === "delivery" ? brandLight : "white", color: orderType === "delivery" ? brand : "#1A1A2E", fontWeight: 600, cursor: "pointer", transition: "0.2s" }}>Delivery</button>
+                  )}
                 </div>
               </div>
-            ) : (
+            )}
+
+            {orderType === "eat_in" && (
               <div>
-                <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Order Type</label>
-                <div style={{ padding: "10px 14px", borderRadius: 10, background: "#F7F6FF", color: "#1A1A2E", fontSize: 14, fontWeight: 500, border: "1px solid #EBEBF5" }}>
-                  {allowTakeOut && !allowEatIn ? "Take Out Only" : "Eat In Only"}
-                </div>
+                <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Table number</label>
+                <input value={tableNumber} onChange={(e) => setTableNumber(e.target.value)}
+                  placeholder="e.g. 4"
+                  style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
               </div>
+            )}
+
+            {orderType === "delivery" && (
+              <>
+                <div>
+                  <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Delivery Area</label>
+                  <select 
+                    value={selectedDeliveryAreaId} 
+                    onChange={(e) => setSelectedDeliveryAreaId(e.target.value)}
+                    style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box", appearance: "none", background: "white" }}
+                  >
+                    <option value="" disabled>Select an area</option>
+                    {deliveryAreas.map(a => (
+                      <option key={a.id} value={a.id}>{a.area_name} (₦{a.delivery_fee.toLocaleString()})</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Delivery Address</label>
+                  <textarea 
+                    value={deliveryAddress} 
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    placeholder="Enter your full delivery address"
+                    rows={2}
+                    style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box", resize: "none" }} 
+                  />
+                </div>
+              </>
             )}
             <button onClick={startChat} style={{ marginTop: "auto", padding: 13, borderRadius: 12, background: brand, color: "white", border: "none", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
               Get Started →
@@ -544,6 +616,19 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                     </div>
                   ))}
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 700, borderTop: "1px solid #EBEBF5", paddingTop: 8, marginTop: 4 }}>
+                    <span>Subtotal</span><span>₦{baseTotal.toLocaleString()}</span>
+                  </div>
+                  {activePackagingFee > 0 && (
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6B6B8A", marginTop: 4 }}>
+                      <span>Packaging Fee</span><span>₦{activePackagingFee.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {activeDeliveryFee > 0 && (
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6B6B8A", marginTop: 4 }}>
+                      <span>Delivery Fee</span><span>₦{activeDeliveryFee.toLocaleString()}</span>
+                    </div>
+                  )}
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 800, marginTop: 6, color: "#1A1A2E" }}>
                     <span>Total</span><span style={{ color: brand }}>₦{cartTotal.toLocaleString()}</span>
                   </div>
                 </div>

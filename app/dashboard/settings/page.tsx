@@ -3,6 +3,8 @@ import LogoUploader from "@/components/LogoUploader";
 import QueueToggle from "@/components/QueueToggle";
 import OrderTypeToggle from "@/components/OrderTypeToggle";
 import ThemeColorPicker from "@/components/ThemeColorPicker";
+import PackagingFeeManager from "@/components/PackagingFeeManager";
+import DeliveryAreaManager from "@/components/DeliveryAreaManager";
 
 export default async function SettingsPage() {
   const supabase = createClient();
@@ -23,11 +25,15 @@ export default async function SettingsPage() {
       />
 
       <OrderTypeToggle 
-
         bizId={business?.id} 
         initialEatIn={business?.allow_eat_in ?? true} 
         initialTakeOut={business?.allow_take_out ?? true} 
+        initialDelivery={business?.allow_delivery ?? false}
       />
+
+      <PackagingFeeManager bizId={business?.id} initialFee={business?.packaging_fee || 0} />
+      
+      <DeliveryAreaManager bizId={business?.id} />
 
       <div style={{ background: "white", border: "1px solid var(--color-border)", borderRadius: 16, padding: 24, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--color-text-primary)" }}>Business info</div>
