@@ -55,11 +55,13 @@ alter table conversations enable row level security;
 alter table messages      enable row level security;
 
 -- Businesses: owner can do everything
+drop policy if exists "owner manages business" on businesses;
 create policy "owner manages business"
   on businesses for all
   using (owner_id = auth.uid());
 
 -- Locations: owner of the business can manage
+drop policy if exists "owner manages locations" on locations;
 create policy "owner manages locations"
   on locations for all
   using (
@@ -70,6 +72,7 @@ create policy "owner manages locations"
 
 -- Conversations: staff (any authed user of the business) can read/update;
 -- anonymous (customer) can insert via service role from API route
+drop policy if exists "staff read conversations" on conversations;
 create policy "staff read conversations"
   on conversations for select
   using (
@@ -80,6 +83,7 @@ create policy "staff read conversations"
     )
   );
 
+drop policy if exists "staff update conversation status" on conversations;
 create policy "staff update conversation status"
   on conversations for update
   using (
@@ -91,6 +95,7 @@ create policy "staff update conversation status"
   );
 
 -- Messages: staff can read all; anyone with the session token can insert
+drop policy if exists "staff read messages" on messages;
 create policy "staff read messages"
   on messages for select
   using (
@@ -102,6 +107,7 @@ create policy "staff read messages"
     )
   );
 
+drop policy if exists "staff send messages" on messages;
 create policy "staff send messages"
   on messages for insert
   with check (
@@ -115,15 +121,29 @@ create policy "staff send messages"
   );
 
 -- ─── Realtime ─────────────────────────────────────────────────────────────────
-alter publication supabase_realtime add table messages;
-alter publication supabase_realtime add table conversations;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'messages'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE messages;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'conversations'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE conversations;
+  END IF;
+END $$;
 
 -- Allow customer messages (validated server-side via API route with session_token)
+drop policy if exists "customer send messages" on messages;
 create policy "customer send messages"
   on messages for insert
   with check (sender = 'customer');
 
 -- Allow anonymous conversation creation (validated server-side)
+drop policy if exists "customer create conversation" on conversations;
 create policy "customer create conversation"
   on conversations for insert
   with check (true);

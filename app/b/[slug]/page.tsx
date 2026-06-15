@@ -19,6 +19,8 @@ interface MenuItem {
 export default function CustomerChatPage({ params }: { params: { slug: string } }) {
   const [name, setName] = useState("");
   const [tableNumber, setTableNumber] = useState("");
+  const [guestCount, setGuestCount] = useState(1);
+  const [orderType, setOrderType] = useState<"eat_in" | "take_out">("eat_in");
   const [started, setStarted] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
@@ -34,6 +36,10 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   
+  const [bizEnableQueue, setBizEnableQueue] = useState(false);
+  const [allowEatIn, setAllowEatIn] = useState(true);
+  const [allowTakeOut, setAllowTakeOut] = useState(true);
+  const [confirmingOrder, setConfirmingOrder] = useState(false);
   const [paymentSession, setPaymentSession] = useState<{ id: string, amount: number } | null>(null);
 
   const supabase = createClient();
@@ -66,7 +72,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     // Load location + business info
     supabase
       .from("locations")
-      .select("name, businesses(id, name, type, logo_url)")
+      .select("name, businesses(id, name, type, logo_url, enable_queue, allow_eat_in, allow_take_out)")
       .eq("slug", params.slug)
       .single()
       .then(({ data }) => {
@@ -77,6 +83,10 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
           setBizName(biz?.name ?? "");
           setBizLogo(biz?.logo_url ?? null);
           setBizType(biz?.type ?? "");
+          setBizEnableQueue(!!biz?.enable_queue);
+          setAllowEatIn(biz?.allow_eat_in ?? true);
+          setAllowTakeOut(biz?.allow_take_out ?? true);
+          if (biz?.allow_take_out && !biz?.allow_eat_in) setOrderType("take_out");
         }
       });
 
@@ -104,10 +114,14 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   }, [messages]);
 
   const startChat = async () => {
+    if (!name.trim() || !tableNumber.trim()) {
+      alert("Please provide your name and table number.");
+      return;
+    }
     const res = await fetch("/api/conversation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: params.slug, customer_name: name, table_number: tableNumber }),
+      body: JSON.stringify({ slug: params.slug, customer_name: name, table_number: tableNumber, guest_count: guestCount, order_type: orderType }),
     });
     const data = await res.json();
     if (data.conversation_id) {
@@ -137,6 +151,15 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
       const existing = prev.find((c) => c.item.id === item.id);
       if (existing) return prev.map((c) => c.item.id === item.id ? { ...c, qty: c.qty + 1 } : c);
       return [...prev, { item, qty: 1 }];
+    });
+  };
+
+  const removeFromCart = (item: MenuItem) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.item.id === item.id);
+      if (!existing) return prev;
+      if (existing.qty === 1) return prev.filter((c) => c.item.id !== item.id);
+      return prev.map((c) => c.item.id === item.id ? { ...c, qty: c.qty - 1 } : c);
     });
   };
 
@@ -184,7 +207,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
 
     setCart([]);
     setTab("chat");
-    setPaymentSession({ id: orderData.id, amount: total_amount }); // Instantly prompt to pay
+    setConfirmingOrder(false);
   };
 
   const cartTotal = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
@@ -233,8 +256,8 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
               👋 Chat with us directly — no app needed.
             </div>
             {[
-              { label: "Your name (optional)", value: name, set: setName, placeholder: "e.g. Amara" },
-              { label: "Table number (optional)", value: tableNumber, set: setTableNumber, placeholder: "e.g. 4" },
+              { label: "Your name", value: name, set: setName, placeholder: "e.g. Amara" },
+              { label: "Table number", value: tableNumber, set: setTableNumber, placeholder: "e.g. 4" },
             ].map((f) => (
               <div key={f.label}>
                 <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>{f.label}</label>
@@ -243,6 +266,29 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                   style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
               </div>
             ))}
+
+            <div>
+              <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Number of plates</label>
+              <input type="number" min="1" value={guestCount} onChange={(e) => setGuestCount(parseInt(e.target.value) || 1)}
+                style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #EBEBF5", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+            </div>
+
+            {allowEatIn && allowTakeOut ? (
+              <div>
+                <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Order Type</label>
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button onClick={() => setOrderType("eat_in")} style={{ flex: 1, padding: "10px", borderRadius: 10, border: `1px solid ${orderType === "eat_in" ? brand : "#EBEBF5"}`, background: orderType === "eat_in" ? brandLight : "white", color: orderType === "eat_in" ? brand : "#1A1A2E", fontWeight: 600, cursor: "pointer", transition: "0.2s" }}>Eat In</button>
+                  <button onClick={() => setOrderType("take_out")} style={{ flex: 1, padding: "10px", borderRadius: 10, border: `1px solid ${orderType === "take_out" ? brand : "#EBEBF5"}`, background: orderType === "take_out" ? brandLight : "white", color: orderType === "take_out" ? brand : "#1A1A2E", fontWeight: 600, cursor: "pointer", transition: "0.2s" }}>Take Out</button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label style={{ fontSize: 12, color: "#6B6B8A", display: "block", marginBottom: 5 }}>Order Type</label>
+                <div style={{ padding: "10px 14px", borderRadius: 10, background: "#F7F6FF", color: "#1A1A2E", fontSize: 14, fontWeight: 500, border: "1px solid #EBEBF5" }}>
+                  {allowTakeOut && !allowEatIn ? "Take Out Only" : "Eat In Only"}
+                </div>
+              </div>
+            )}
             <button onClick={startChat} style={{ marginTop: "auto", padding: 13, borderRadius: 12, background: brand, color: "white", border: "none", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
               Get Started →
             </button>
@@ -291,7 +337,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                             </span>
                           </div>
 
-                          {order.payment_status === "confirmed" && order.order_status !== "completed" && (
+                          {order.payment_status === "confirmed" && order.order_status !== "completed" && bizEnableQueue && (
                             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, fontSize: 12, fontWeight: 600 }}>
                               <span style={{ color: "#6B6B8A" }}>Ticket #{order.queue_number || "--"}</span>
                               <span style={{ color: brand }}>
@@ -378,19 +424,27 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                             )}
                           </div>
                         </div>
-                        <button 
-                          onClick={() => !isSoldOut && addToCart(item)} 
-                          disabled={isSoldOut}
-                          style={{
-                            alignSelf: "center", width: 28, height: 28, borderRadius: "50%",
-                            background: isSoldOut ? "#EAEAEA" : (inCart ? brand : brandLight),
-                            color: isSoldOut ? "#A0A0A0" : (inCart ? "white" : brand),
-                            border: "none", cursor: isSoldOut ? "not-allowed" : "pointer", fontSize: 18, fontWeight: 700,
-                            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                          }}
-                        >
-                          +
-                        </button>
+                        {inCart ? (
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, alignSelf: "center" }}>
+                            <button onClick={() => removeFromCart(item)} style={{ width: 28, height: 28, borderRadius: "50%", background: brandLight, color: brand, border: "none", cursor: "pointer", fontSize: 18, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>-</button>
+                            <span style={{ fontSize: 14, fontWeight: 700, minWidth: 16, textAlign: "center", color: "#1A1A2E" }}>{inCart.qty}</span>
+                            <button onClick={() => addToCart(item)} style={{ width: 28, height: 28, borderRadius: "50%", background: brand, color: "white", border: "none", cursor: "pointer", fontSize: 18, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>+</button>
+                          </div>
+                        ) : (
+                          <button 
+                            onClick={() => !isSoldOut && addToCart(item)} 
+                            disabled={isSoldOut}
+                            style={{
+                              alignSelf: "center", width: 28, height: 28, borderRadius: "50%",
+                              background: isSoldOut ? "#EAEAEA" : brandLight,
+                              color: isSoldOut ? "#A0A0A0" : brand,
+                              border: "none", cursor: isSoldOut ? "not-allowed" : "pointer", fontSize: 18, fontWeight: 700,
+                              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+                            }}
+                          >
+                            +
+                          </button>
+                        )}
                       </div>
                     );
                   })}
@@ -412,14 +466,49 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                     <span>Total</span><span style={{ color: brand }}>₦{cartTotal.toLocaleString()}</span>
                   </div>
                 </div>
-                <button onClick={placeOrder} style={{ width: "100%", padding: "11px", borderRadius: 10, background: brand, color: "white", border: "none", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
-                  Pay Now
+                <button onClick={() => setConfirmingOrder(true)} style={{ width: "100%", padding: "11px", borderRadius: 10, background: brand, color: "white", border: "none", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+                  Checkout
                 </button>
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Confirm Order Modal */}
+      {confirmingOrder && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", display: "flex", alignItems: "flex-end", zIndex: 1000, justifyContent: "center" }}>
+          <div style={{ width: "100%", maxWidth: 420, background: "white", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: "32px 24px", animation: "slideUp 0.3s ease-out" }}>
+            <h3 style={{ margin: "0 0 24px 0", fontSize: 20, color: "#1A1A2E", textAlign: "center" }}>Confirm Order</h3>
+            
+            <div style={{ background: "#F7F6FF", borderRadius: 16, padding: 20, marginBottom: 24 }}>
+              {cart.map((c) => (
+                <div key={c.item.id} style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, fontSize: 14, color: "#1A1A2E" }}>
+                  <span>{c.qty}x {c.item.name}</span>
+                  <span style={{ fontWeight: 600 }}>₦{(c.item.price * c.qty).toLocaleString()}</span>
+                </div>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 16, borderTop: "1px dashed #D1D1E0", marginTop: 8 }}>
+                <span style={{ color: "#6B6B8A", fontSize: 14 }}>Total</span>
+                <span style={{ color: "#1A1A2E", fontSize: 18, fontWeight: 800 }}>₦{cartTotal.toLocaleString()}</span>
+              </div>
+            </div>
+
+            <button 
+              onClick={placeOrder}
+              style={{ width: "100%", padding: "16px", borderRadius: 14, border: "none", background: brand, color: "white", fontSize: 16, fontWeight: 700, cursor: "pointer", marginBottom: 12 }}
+            >
+              Confirm & Place Order
+            </button>
+            <button 
+              onClick={() => setConfirmingOrder(false)}
+              style={{ width: "100%", padding: "14px", borderRadius: 14, border: "none", background: "transparent", color: "#6B6B8A", fontSize: 15, fontWeight: 600, cursor: "pointer" }}
+            >
+              Back to Menu
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Payment Modal */}
       {paymentSession && (

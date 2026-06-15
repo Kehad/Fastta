@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import LogoUploader from "@/components/LogoUploader";
+import QueueToggle from "@/components/QueueToggle";
+import OrderTypeToggle from "@/components/OrderTypeToggle";
 
 export default async function SettingsPage() {
   const supabase = createClient();
@@ -14,10 +16,18 @@ export default async function SettingsPage() {
     <div style={{ padding: 32, maxWidth: 560 }}>
       <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 24, color: "var(--color-text-primary)" }}>Settings</h1>
 
+      <OrderTypeToggle 
+        bizId={business?.id} 
+        initialEatIn={business?.allow_eat_in ?? true} 
+        initialTakeOut={business?.allow_take_out ?? true} 
+      />
+
       <div style={{ background: "white", border: "1px solid var(--color-border)", borderRadius: 16, padding: 24, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--color-text-primary)" }}>Business info</div>
         
         <LogoUploader businessId={business?.id} initialLogoUrl={business?.logo_url || null} />
+
+        <QueueToggle businessId={business?.id} initialValue={!!business?.enable_queue} />
 
         {[
           { label: "Business name", value: business?.name },
