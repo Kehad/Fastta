@@ -32,13 +32,15 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [bizType, setBizType] = useState("");
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [tab, setTab] = useState<"chat" | "menu">("menu");
-  const [cart, setCart] = useState<{ item: MenuItem; qty: number }[]>([]);
+  const [cart, setCart] = useState<{ plateIndex: number; item: MenuItem; qty: number }[]>([]);
+  const [activePlate, setActivePlate] = useState(1);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   
   const [bizEnableQueue, setBizEnableQueue] = useState(false);
   const [allowEatIn, setAllowEatIn] = useState(true);
   const [allowTakeOut, setAllowTakeOut] = useState(true);
+  const [themeColor, setThemeColor] = useState("#fb8500");
   const [confirmingOrder, setConfirmingOrder] = useState(false);
   const [paymentSession, setPaymentSession] = useState<{ id: string, amount: number } | null>(null);
 
@@ -72,7 +74,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     // Load location + business info
     supabase
       .from("locations")
-      .select("name, businesses(id, name, type, logo_url, enable_queue, allow_eat_in, allow_take_out)")
+      .select("name, businesses(id, name, type, logo_url, enable_queue, allow_eat_in, allow_take_out, theme_color)")
       .eq("slug", params.slug)
       .single()
       .then(({ data }) => {
@@ -86,6 +88,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
           setBizEnableQueue(!!biz?.enable_queue);
           setAllowEatIn(biz?.allow_eat_in ?? true);
           setAllowTakeOut(biz?.allow_take_out ?? true);
+          setThemeColor(biz?.theme_color ?? "#fb8500");
           if (biz?.allow_take_out && !biz?.allow_eat_in) setOrderType("take_out");
         }
       });
@@ -106,6 +109,9 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
       setSessionToken(savedToken);
       setConversationId(savedConvId);
       setStarted(true);
+      supabase.from("conversations").select("guest_count").eq("id", savedConvId).single().then(({ data }) => {
+        if (data && data.guest_count) setGuestCount(data.guest_count);
+      });
     }
   }, [params.slug]);
 
@@ -148,25 +154,39 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
 
   const addToCart = (item: MenuItem) => {
     setCart((prev) => {
-      const existing = prev.find((c) => c.item.id === item.id);
-      if (existing) return prev.map((c) => c.item.id === item.id ? { ...c, qty: c.qty + 1 } : c);
-      return [...prev, { item, qty: 1 }];
+      const existing = prev.find((c) => c.item.id === item.id && c.plateIndex === activePlate);
+      if (existing) return prev.map((c) => c.item.id === item.id && c.plateIndex === activePlate ? { ...c, qty: c.qty + 1 } : c);
+      return [...prev, { plateIndex: activePlate, item, qty: 1 }];
     });
   };
 
   const removeFromCart = (item: MenuItem) => {
     setCart((prev) => {
-      const existing = prev.find((c) => c.item.id === item.id);
+      const existing = prev.find((c) => c.item.id === item.id && c.plateIndex === activePlate);
       if (!existing) return prev;
-      if (existing.qty === 1) return prev.filter((c) => c.item.id !== item.id);
-      return prev.map((c) => c.item.id === item.id ? { ...c, qty: c.qty - 1 } : c);
+      if (existing.qty === 1) return prev.filter((c) => !(c.item.id === item.id && c.plateIndex === activePlate));
+      return prev.map((c) => c.item.id === item.id && c.plateIndex === activePlate ? { ...c, qty: c.qty - 1 } : c);
     });
   };
 
   const placeOrder = async () => {
     if (cart.length === 0 || !conversationId || !bizId) return;
     
-    const description = cart.map((c) => `${c.qty}x ${c.item.name}`).join(", ");
+    const groupedByPlate = cart.reduce((acc, c) => {
+      if (!acc[c.plateIndex]) acc[c.plateIndex] = [];
+      acc[c.plateIndex].push(`${c.qty}x ${c.item.name}`);
+      return acc;
+    }, {} as Record<number, string[]>);
+
+    let description = "";
+    if (guestCount > 1) {
+      description = Object.entries(groupedByPlate)
+        .map(([plate, items]) => `Plate ${plate}: ${items.join(", ")}`)
+        .join("\n");
+    } else {
+      description = cart.map((c) => `${c.qty}x ${c.item.name}`).join(", ");
+    }
+    
     const total_amount = cart.reduce((s, c) => s + c.item.price * c.qty, 0);
 
     // 1. Create order
@@ -214,21 +234,21 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const hasMenu = menuItems.length > 0;
   const categories = Array.from(new Set(menuItems.map((m) => m.category ?? "Other")));
 
-  const brand = "#fb8500";
-  const brandLight = "#fff4e8";
+  const brand = themeColor;
+  const brandLight = `color-mix(in srgb, ${themeColor} 15%, transparent)`;
 
   return (
     <div style={{ minHeight: "100vh", background: "#F7F6FF", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
       <div style={{ width: "100%", maxWidth: 420, background: "white", borderRadius: 20, overflow: "hidden", display: "flex", flexDirection: "column", height: "92vh", maxHeight: 720, boxShadow: "0 8px 40px rgba(123,97,255,0.13)" }}>
 
         {/* Header */}
-        <div style={{ padding: "16px 20px", background: brand, color: "white", display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ padding: "16px 20px", background: brand, color: "white", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, textAlign: "center" }}>
           {bizLogo && (
-            <img src={bizLogo} alt={bizName} style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", background: "white" }} />
+            <img src={bizLogo} alt={bizName} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover", background: "white" }} />
           )}
           <div>
-            <div style={{ fontSize: 17, fontWeight: 700 }}>{bizName || "Fastta"}</div>
-            {locName && <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>📍 {locName}</div>}
+            <div style={{ fontSize: 18, fontWeight: 700 }}>{bizName || "Fastta"}</div>
+            {locName && <div style={{ fontSize: 13, opacity: 0.9, marginTop: 2 }}>📍 {locName}</div>}
           </div>
         </div>
 
@@ -394,12 +414,37 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
         ) : (
           /* Menu view */
           <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column" }}>
+            {/* Plate Tabs */}
+            {guestCount > 1 && (
+              <div style={{ display: "flex", overflowX: "auto", padding: "10px 14px", gap: 8, borderBottom: "1px solid #EBEBF5", background: "white" }}>
+                {Array.from({ length: guestCount }).map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActivePlate(i + 1)}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 16,
+                      border: "none",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      background: activePlate === i + 1 ? brand : "#F7F6FF",
+                      color: activePlate === i + 1 ? "white" : "#6B6B8A",
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    Plate {i + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            
             <div style={{ flex: 1, overflowY: "auto", padding: "12px 14px" }}>
               {categories.map((cat) => (
                 <div key={cat} style={{ marginBottom: 20 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: "#A0A0BC", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>{cat}</div>
                   {menuItems.filter((m) => (m.category ?? "Other") === cat).map((item) => {
-                    const inCart = cart.find((c) => c.item.id === item.id);
+                    const inCart = cart.find((c) => c.item.id === item.id && c.plateIndex === activePlate);
                     const isSoldOut = item.status === "sold_out";
                     return (
                       <div key={item.id} style={{ display: "flex", gap: 10, marginBottom: 10, background: "#FAFAFA", borderRadius: 12, padding: 12, border: "1px solid #EBEBF5", opacity: isSoldOut ? 0.6 : 1 }}>
@@ -457,8 +502,8 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
               <div style={{ padding: "12px 14px", borderTop: "1px solid #EBEBF5", background: "white" }}>
                 <div style={{ marginBottom: 8 }}>
                   {cart.map((c) => (
-                    <div key={c.item.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6B6B8A", marginBottom: 4 }}>
-                      <span>{c.item.name} x{c.qty}</span>
+                    <div key={`${c.item.id}-${c.plateIndex}`} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6B6B8A", marginBottom: 4 }}>
+                      <span>{guestCount > 1 ? `[P${c.plateIndex}] ` : ""}{c.item.name} x{c.qty}</span>
                       <span>₦{(c.item.price * c.qty).toLocaleString()}</span>
                     </div>
                   ))}
@@ -483,8 +528,8 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
             
             <div style={{ background: "#F7F6FF", borderRadius: 16, padding: 20, marginBottom: 24 }}>
               {cart.map((c) => (
-                <div key={c.item.id} style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, fontSize: 14, color: "#1A1A2E" }}>
-                  <span>{c.qty}x {c.item.name}</span>
+                <div key={`${c.item.id}-${c.plateIndex}`} style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, fontSize: 14, color: "#1A1A2E" }}>
+                  <span>{guestCount > 1 ? `[Plate ${c.plateIndex}] ` : ""}{c.qty}x {c.item.name}</span>
                   <span style={{ fontWeight: 600 }}>₦{(c.item.price * c.qty).toLocaleString()}</span>
                 </div>
               ))}

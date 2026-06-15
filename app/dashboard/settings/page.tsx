@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import LogoUploader from "@/components/LogoUploader";
 import QueueToggle from "@/components/QueueToggle";
 import OrderTypeToggle from "@/components/OrderTypeToggle";
+import ThemeColorPicker from "@/components/ThemeColorPicker";
 
 export default async function SettingsPage() {
   const supabase = createClient();
@@ -16,7 +17,13 @@ export default async function SettingsPage() {
     <div style={{ padding: 32, maxWidth: 560 }}>
       <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 24, color: "var(--color-text-primary)" }}>Settings</h1>
 
+      <ThemeColorPicker
+        bizId={business?.id}
+        initialColor={business?.theme_color || "#fb8500"}
+      />
+
       <OrderTypeToggle 
+
         bizId={business?.id} 
         initialEatIn={business?.allow_eat_in ?? true} 
         initialTakeOut={business?.allow_take_out ?? true} 
