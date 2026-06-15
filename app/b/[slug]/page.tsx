@@ -555,7 +555,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
               }}
               style={{ width: "100%", padding: "16px", borderRadius: 14, border: "none", background: brand, color: "white", fontSize: 16, fontWeight: 700, cursor: "pointer", marginBottom: 12 }}
             >
-              I've Made Payment
+              I&apos;ve Made Payment
             </button>
             <button 
               onClick={() => setPaymentSession(null)}

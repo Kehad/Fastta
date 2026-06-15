@@ -57,7 +57,7 @@ export default async function DashboardPage() {
           {greeting}, {displayName} 👋
         </h1>
         <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginTop: 4 }}>
-          Here's what's happening with your business today.
+          Here&apos;s what&apos;s happening with your business today.
         </p>
       </div>
 
