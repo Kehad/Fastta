@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
 import LogoUploader from "@/components/LogoUploader";
 import QueueToggle from "@/components/QueueToggle";
 import OrderTypeToggle from "@/components/OrderTypeToggle";
@@ -69,6 +70,23 @@ export default async function SettingsPage() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Team Management */}
+      <div style={{ marginBottom: 32 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16, color: "var(--color-text-primary)", borderBottom: "1px solid var(--color-border)", paddingBottom: 8 }}>Team Management</h2>
+        
+        <Link href="/dashboard/settings/team" style={{ textDecoration: "none" }}>
+          <div style={{ background: "white", border: "1px solid var(--color-border)", borderRadius: 16, padding: 24, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", transition: "border 0.2s" }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: "var(--color-text-primary)", marginBottom: 4 }}>Waiters & Staff</div>
+              <div style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>Manage your waiter invite code and view staff activity.</div>
+            </div>
+            <div style={{ color: "var(--color-brand)" }}>
+              <svg width="24" height="24" fill="none" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </div>
+          </div>
+        </Link>
       </div>
 
       {/* Coming Soon */}
