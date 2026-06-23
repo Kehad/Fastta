@@ -6,6 +6,8 @@ export interface Order {
   queue_number: number;
   conversation_id: string;
   business_id: string;
+  waiter_id?: string | null;
+  accepted_at?: string | null;
   description: string;
   total_amount: number;
   payment_status: "awaiting_payment" | "pending" | "confirmed" | "rejected";

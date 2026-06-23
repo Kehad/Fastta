@@ -138,6 +138,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
         if (data && data.guest_count) setGuestCount(data.guest_count);
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.slug]);
 
   useEffect(() => {
