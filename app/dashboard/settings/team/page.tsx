@@ -5,22 +5,38 @@ export default async function TeamSettingsPage() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from("businesses")
     .select("id, waiter_invite_code")
     .eq("owner_id", user!.id)
     .single();
+
+  if (businessError) {
+    return (
+      <div style={{ padding: 40, color: "red", fontFamily: "sans-serif" }}>
+        <h3>Database Error</h3>
+        <p>{businessError.message}</p>
+        <p style={{ fontSize: 13, color: "#666", marginTop: 10 }}>
+          This usually means your latest database migrations (like `015_waiters.sql`) have not been pushed to this Supabase project. Try running `npx supabase db push`.
+        </p>
+      </div>
+    );
+  }
 
   if (!business) {
     return <div>Business not found</div>;
   }
 
   // Fetch waiters and their orders to compute stats
-  const { data: waitersData } = await supabase
+  const { data: waitersData, error: waitersError } = await supabase
     .from("waiters")
     .select("id, name, created_at, orders(id, accepted_at)")
     .eq("business_id", business.id)
     .order("created_at", { ascending: true });
+
+  if (waitersError) {
+    console.error("Error fetching waiters and orders in Team Settings:", waitersError);
+  }
 
   const waiters = (waitersData || []).map((waiter: any) => {
     let acceptedToday = 0;

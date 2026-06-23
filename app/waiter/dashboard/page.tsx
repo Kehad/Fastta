@@ -10,11 +10,15 @@ export default async function WaiterDashboardPage() {
     redirect("/waiter/login");
   }
 
-  const { data: waiter } = await supabase
+  const { data: waiter, error: waiterError } = await supabase
     .from("waiters")
     .select("business_id, name, id")
     .eq("id", user.id)
     .single();
+
+  if (waiterError && waiterError.code !== "PGRST116") {
+    console.error("Error fetching waiter profile:", waiterError);
+  }
 
   if (!waiter) {
     // Maybe they are a business owner or an invalid waiter account
@@ -22,16 +26,21 @@ export default async function WaiterDashboardPage() {
       <div style={{ padding: 40, textAlign: "center", fontFamily: "sans-serif" }}>
         <h2>Access Denied</h2>
         <p>You do not have a registered waiter account.</p>
-        <a href="/waiter/login" style={{ color: "blue", textDecoration: "underline" }}>Return to Login</a>
+        <p style={{ fontSize: 12, color: "#666", marginTop: 10 }}>If you recently registered, please ensure your manager provided a valid invite code.</p>
+        <a href="/waiter/login" style={{ color: "blue", textDecoration: "underline", display: "block", marginTop: 20 }}>Return to Login</a>
       </div>
     );
   }
 
-  const { data: business } = await supabase
+  const { data: business, error: bizError } = await supabase
     .from("businesses")
     .select("name")
     .eq("id", waiter.business_id)
     .single();
+    
+  if (bizError) {
+    console.error("Error fetching business for waiter:", bizError);
+  }
 
   return (
     <WaiterDashboardClient 

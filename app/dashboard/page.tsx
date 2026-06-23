@@ -6,38 +6,42 @@ export default async function DashboardPage() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const { data: business } = await supabase
-    .from("businesses")
-    .select("*")
-    .eq("owner_id", user!.id)
-    .single();
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
 
-  const { data: conversations } = await supabase
-    .from("conversations")
-    .select("id, status, created_at, last_message_at, customer_name, table_number, locations(name)")
-    .order("last_message_at", { ascending: false });
-
-  const { data: locations } = await supabase
-    .from("locations")
-    .select("id, name")
-    .eq("business_id", business?.id);
-
-  const { data: messages } = await supabase
-    .from("messages")
-    .select("id, created_at, sender")
-    .order("created_at", { ascending: false })
-    .limit(200);
-
-  const total = conversations?.length ?? 0;
-  const open = conversations?.filter((c) => c.status === "open").length ?? 0;
-  const today = conversations?.filter((c) => {
-    const d = new Date(c.created_at);
-    const now = new Date();
-    return d.toDateString() === now.toDateString();
-  }).length ?? 0;
-  const totalMsgs = messages?.length ?? 0;
-
-  const recent = conversations?.slice(0, 5) ?? [];
+  const [
+    { data: business },
+    { data: recent, count: total },
+    { count: open },
+    { count: today },
+    { count: locationsCount },
+    { count: totalMsgs }
+  ] = await Promise.all([
+    supabase
+      .from("businesses")
+      .select("*")
+      .eq("owner_id", user!.id)
+      .single(),
+    supabase
+      .from("conversations")
+      .select("id, status, created_at, last_message_at, customer_name, table_number, locations(name)", { count: "exact" })
+      .order("last_message_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("conversations")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "open"),
+    supabase
+      .from("conversations")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", todayStart.toISOString()),
+    supabase
+      .from("locations")
+      .select("*", { count: "exact", head: true }),
+    supabase
+      .from("messages")
+      .select("*", { count: "exact", head: true })
+  ]);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -68,7 +72,7 @@ export default async function DashboardPage() {
           { label: "New today", value: today, color: "#0EA66B", bg: "#E6F9F2", icon: "📅" },
           { label: "Total conversations", value: total, color: "#185FA5", bg: "#E6F1FB", icon: "📊" },
           { label: "Total messages", value: totalMsgs, color: "#854F0B", bg: "#FAEEDA", icon: "✉️" },
-          { label: "Locations", value: locations?.length ?? 0, color: "#993556", bg: "#FBEAF0", icon: "📍" },
+          { label: "Locations", value: locationsCount ?? 0, color: "#993556", bg: "#FBEAF0", icon: "📍" },
         ].map((stat) => (
           <div key={stat.label} style={{
             background: "white", borderRadius: 14, padding: "18px 18px",
@@ -94,7 +98,7 @@ export default async function DashboardPage() {
             <div style={{ fontSize: 14, fontWeight: 700 }}>Recent conversations</div>
             <Link href="/dashboard/messages" style={{ fontSize: 12, color: "var(--color-brand)", textDecoration: "none", fontWeight: 500 }}>View all →</Link>
           </div>
-          {recent.length === 0 ? (
+          {(!recent || recent.length === 0) ? (
             <div style={{ padding: 24, textAlign: "center", fontSize: 13, color: "var(--color-text-tertiary)" }}>
               No conversations yet. Share your QR code to get started.
             </div>
@@ -139,7 +143,7 @@ export default async function DashboardPage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[
                 { href: "/dashboard/messages", label: "Open inbox", icon: "💬", desc: `${open} open conversation${open !== 1 ? "s" : ""}` },
-                { href: "/dashboard/qr", label: "Manage QR codes", icon: "⬡", desc: `${locations?.length ?? 0} location${(locations?.length ?? 0) !== 1 ? "s" : ""}` },
+                { href: "/dashboard/qr", label: "Manage QR codes", icon: "⬡", desc: `${locationsCount ?? 0} location${(locationsCount ?? 0) !== 1 ? "s" : ""}` },
                 { href: "/dashboard/menu", label: "Update menu", icon: "🍽️", desc: "Add items & prices" },
               ].map((action) => (
                 <Link key={action.href} href={action.href} style={{

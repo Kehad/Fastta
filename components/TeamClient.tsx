@@ -24,16 +24,20 @@ export default function TeamClient({ businessId, initialCode, waiters }: Props) 
   const [code, setCode] = useState(initialCode);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const supabase = createClient();
 
   const handleGenerateCode = async () => {
     setLoading(true);
+    setErrorMsg("");
     // Generate a new 6-character random code for better UX instead of a full UUID if possible, 
     // but the migration uses gen_random_uuid(). We can just update it with a simpler string or a new UUID.
     const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
     const { error } = await supabase.from("businesses").update({ waiter_invite_code: newCode }).eq("id", businessId);
     if (!error) {
       setCode(newCode);
+    } else {
+      setErrorMsg(error.message);
     }
     setLoading(false);
   };
@@ -83,6 +87,11 @@ export default function TeamClient({ businessId, initialCode, waiters }: Props) 
           >
             {loading ? "Generating..." : "Generate New Code"}
           </button>
+          {errorMsg && (
+            <div style={{ marginTop: 12, padding: "8px 12px", background: "#FFF0F0", border: "1px solid #FFC0C0", borderRadius: 8, fontSize: 13, color: "#CC2222" }}>
+              {errorMsg}
+            </div>
+          )}
         </div>
       </div>
 
