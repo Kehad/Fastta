@@ -9,6 +9,7 @@ export default async function TeamSettingsPage() {
     .from("businesses")
     .select("id, waiter_invite_code")
     .eq("owner_id", user!.id)
+    .limit(1)
     .single();
 
   if (businessError) {
