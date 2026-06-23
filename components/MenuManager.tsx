@@ -207,6 +207,7 @@ export default function MenuManager({ businessId, businessType, locations, initi
                   overflow: "hidden", opacity: item.status === "hidden" ? 0.55 : 1,
                 }}>
                   {item.image_url && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
                     <img src={item.image_url} alt={item.name} style={{ width: "100%", height: 120, objectFit: "cover" }} />
                   )}
                   <div style={{ padding: "12px 14px" }}>

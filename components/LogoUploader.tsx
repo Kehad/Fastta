@@ -56,6 +56,7 @@ export default function LogoUploader({ businessId, initialLogoUrl }: Props) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 20, padding: "16px 0", borderBottom: "1px solid var(--color-border)" }}>
       {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
         <img 
           src={logoUrl} 
           alt="Business Logo" 

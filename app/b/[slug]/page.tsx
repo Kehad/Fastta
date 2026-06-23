@@ -78,6 +78,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     fetchQueue();
     const interval = setInterval(fetchQueue, 10000);
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, supabase]);
 
   useEffect(() => {
@@ -320,6 +321,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
         {/* Header */}
         <div style={{ padding: "16px 20px", background: brand, color: "white", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, textAlign: "center" }}>
           {bizLogo && (
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={bizLogo} alt={bizName} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover", background: "white" }} />
           )}
           <div>
@@ -558,6 +560,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
                       <div key={item.id} style={{ display: "flex", gap: 10, marginBottom: 10, background: "#FAFAFA", borderRadius: 12, padding: 12, border: "1px solid #EBEBF5", opacity: isSoldOut ? 0.6 : 1 }}>
                         {item.image_url && (
                           <div style={{ position: "relative", flexShrink: 0 }}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={item.image_url} alt={item.name} style={{ width: 60, height: 60, borderRadius: 8, objectFit: "cover" }} />
                             {isSoldOut && <div style={{ position: "absolute", inset: 0, background: "rgba(255,255,255,0.4)", borderRadius: 8 }} />}
                           </div>
