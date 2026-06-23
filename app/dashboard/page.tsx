@@ -167,7 +167,7 @@ export default async function DashboardPage() {
             <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>Setup checklist</div>
             {[
               { label: "Business registered", done: !!business },
-              { label: "First location created", done: (locations?.length ?? 0) > 0 },
+              { label: "First location created", done: (locationsCount ?? 0) > 0 },
               { label: "QR code downloaded", done: false },
               { label: "First message received", done: total > 0 },
             ].map((item) => (

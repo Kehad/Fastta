@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { generateQRDataUrl, slugify, locationUrl } from "@/lib/qr";
 
+import Image from "next/image";
+
 interface Location {
   id: string;
   name: string;
@@ -30,6 +32,7 @@ export default function QRManager({ businessId, initialLocations }: Props) {
         setQrImages((prev) => ({ ...prev, [loc.id]: dataUrl }));
       }
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locations]);
 
   const addLocation = async () => {
@@ -122,9 +125,11 @@ export default function QRManager({ businessId, initialLocations }: Props) {
               }}
             >
               {qrImages[loc.id] ? (
-                <img
+                <Image
                   src={qrImages[loc.id]}
                   alt={`QR code for ${loc.name}`}
+                  width={140}
+                  height={140}
                   style={{ width: 140, height: 140, borderRadius: 8 }}
                 />
               ) : (
