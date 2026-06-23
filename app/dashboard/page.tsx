@@ -68,10 +68,10 @@ export default async function DashboardPage() {
       {/* Stat cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14, marginBottom: 28 }}>
         {[
-          { label: "Open conversations", value: open, color: "#fb8500", bg: "#fff4e8", icon: "💬" },
-          { label: "New today", value: today, color: "#0EA66B", bg: "#E6F9F2", icon: "📅" },
-          { label: "Total conversations", value: total, color: "#185FA5", bg: "#E6F1FB", icon: "📊" },
-          { label: "Total messages", value: totalMsgs, color: "#854F0B", bg: "#FAEEDA", icon: "✉️" },
+          { label: "Open conversations", value: open ?? 0, color: "#fb8500", bg: "#fff4e8", icon: "💬" },
+          { label: "New today", value: today ?? 0, color: "#0EA66B", bg: "#E6F9F2", icon: "📅" },
+          { label: "Total conversations", value: total ?? 0, color: "#185FA5", bg: "#E6F1FB", icon: "📊" },
+          { label: "Total messages", value: totalMsgs ?? 0, color: "#854F0B", bg: "#FAEEDA", icon: "✉️" },
           { label: "Locations", value: locationsCount ?? 0, color: "#993556", bg: "#FBEAF0", icon: "📍" },
         ].map((stat) => (
           <div key={stat.label} style={{
@@ -142,7 +142,7 @@ export default async function DashboardPage() {
             <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>Quick actions</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[
-                { href: "/dashboard/messages", label: "Open inbox", icon: "💬", desc: `${open} open conversation${open !== 1 ? "s" : ""}` },
+                { href: "/dashboard/messages", label: "Open inbox", icon: "💬", desc: `${open ?? 0} open conversation${(open ?? 0) !== 1 ? "s" : ""}` },
                 { href: "/dashboard/qr", label: "Manage QR codes", icon: "⬡", desc: `${locationsCount ?? 0} location${(locationsCount ?? 0) !== 1 ? "s" : ""}` },
                 { href: "/dashboard/menu", label: "Update menu", icon: "🍽️", desc: "Add items & prices" },
               ].map((action) => (
@@ -169,7 +169,7 @@ export default async function DashboardPage() {
               { label: "Business registered", done: !!business },
               { label: "First location created", done: (locationsCount ?? 0) > 0 },
               { label: "QR code downloaded", done: false },
-              { label: "First message received", done: total > 0 },
+              { label: "First message received", done: (total ?? 0) > 0 },
             ].map((item) => (
               <div key={item.label} style={{
                 display: "flex", alignItems: "center", gap: 9,
