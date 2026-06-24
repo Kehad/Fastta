@@ -11,6 +11,8 @@ interface Location {
   slug: string;
   created_at: string;
   enable_queue?: boolean;
+  total_orders?: number;
+  active_hours?: string;
 }
 
 interface Props {
@@ -57,7 +59,7 @@ export default function BranchManagerClient({ businessId, initialBranches }: Pro
       return;
     }
 
-    setBranches(prev => [data, ...prev]);
+    setBranches(prev => [{ ...data, total_orders: 0, active_hours: "Active Now" }, ...prev]);
     setNewBranchName("");
     setNewBranchSlug("");
     setIsAdding(false);
@@ -137,10 +139,12 @@ export default function BranchManagerClient({ businessId, initialBranches }: Pro
               <div key={branch.id} className="p-5 flex items-center justify-between hover:bg-[#FAFAFC] transition-colors">
                 <div>
                   <h3 className="text-[15px] font-bold text-[var(--color-text-primary)]">{branch.name}</h3>
-                  <div className="text-[12px] text-[var(--color-text-tertiary)] mt-1 flex items-center gap-2">
-                    <span>{branch.slug}.fastta.com</span>
+                  <div className="text-[12px] text-[var(--color-text-tertiary)] mt-1 flex items-center gap-3">
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500"></span> {branch.active_hours || "Active Now"}</span>
                     <span>•</span>
-                    <span>Created {new Date(branch.created_at).toLocaleDateString()}</span>
+                    <span>{branch.total_orders || 0} Orders</span>
+                    <span>•</span>
+                    <span>{branch.slug}.fastta.com</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

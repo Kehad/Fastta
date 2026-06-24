@@ -10,12 +10,9 @@ export default async function StaffPage() {
     <div className="flex flex-col h-full p-6 bg-white overflow-y-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Staff & Roles</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage your team and their permissions.</p>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Staff Overview</h1>
+          <p className="text-sm text-gray-500 mt-1">View the roles of your organization administrators.</p>
         </div>
-        <button className="px-4 py-2 bg-black text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition-colors">
-          Add Worker
-        </button>
       </div>
 
       <div className="border border-gray-100 rounded-xl shadow-sm overflow-hidden">

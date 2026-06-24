@@ -35,11 +35,31 @@ export default async function OrgBranchesPage() {
   }
 
   // Fetch branches
-  const { data: branches } = await supabase
+  const { data: locations } = await supabase
     .from("locations")
     .select("*")
     .eq("business_id", orgId)
     .order("created_at", { ascending: false });
+
+  let branches = locations || [];
+
+  // Fetch stats for each branch
+  if (branches.length > 0) {
+    const statsPromises = branches.map(async (branch) => {
+      const { count } = await supabase
+        .from("orders")
+        .select("*", { count: "exact", head: true })
+        .eq("location_id", branch.id);
+      
+      return {
+        ...branch,
+        total_orders: count || 0,
+        active_hours: branch.allow_take_out || branch.allow_eat_in ? "Active Now" : "Closed"
+      };
+    });
+    
+    branches = await Promise.all(statsPromises);
+  }
 
   return (
     <div className="flex flex-col h-full bg-[#FAFAFC]">
@@ -52,7 +72,7 @@ export default async function OrgBranchesPage() {
         </div>
       </div>
       <div className="flex-1 overflow-auto p-6 max-w-4xl mx-auto w-full">
-        <BranchManagerClient businessId={orgId} initialBranches={branches || []} />
+        <BranchManagerClient businessId={orgId} initialBranches={branches} />
       </div>
     </div>
   );
