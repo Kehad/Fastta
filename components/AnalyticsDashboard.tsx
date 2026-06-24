@@ -35,7 +35,12 @@ export default function AnalyticsDashboard({ orders, feedback, menuItems }: Anal
       if (hour === null) return "N/A";
       const ampm = hour >= 12 ? 'PM' : 'AM';
       const h = hour % 12 || 12;
-      return `${h}:00 ${ampm}`;
+      
+      const nextHour = (hour + 1) % 24;
+      const nextAmpm = nextHour >= 12 ? 'PM' : 'AM';
+      const nextH = nextHour % 12 || 12;
+      
+      return `${h}:00 ${ampm} - ${nextH}:00 ${nextAmpm}`;
     };
 
     const productCounts: Record<string, number> = {};

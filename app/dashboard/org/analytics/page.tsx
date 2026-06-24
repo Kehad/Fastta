@@ -7,33 +7,46 @@ export default async function AnalyticsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: business } = await supabase
+  let orgId = null;
+  const { data: ownedOrg } = await supabase
     .from("businesses")
-    .select("*")
+    .select("id")
     .eq("owner_id", user.id)
-    .single();
+    .maybeSingle();
 
-  if (!business) redirect("/login");
+  if (ownedOrg) {
+    orgId = ownedOrg.id;
+  } else {
+    const { data: staffData } = await supabase
+      .from("staff")
+      .select("business_id")
+      .eq("id", user.id)
+      .eq("role", "org_admin")
+      .maybeSingle();
+    orgId = staffData?.business_id;
+  }
+
+  if (!orgId) redirect("/login");
 
   // Fetch orders
   const { data: orders } = await supabase
     .from("orders")
     .select("*")
-    .eq("business_id", business.id)
+    .eq("business_id", orgId)
     .order("created_at", { ascending: false });
 
   // Fetch feedback
   const { data: feedback } = await supabase
     .from("feedback")
     .select("*")
-    .eq("business_id", business.id)
+    .eq("business_id", orgId)
     .order("created_at", { ascending: false });
 
   // Fetch menu items to find least ordered
   const { data: menuItems } = await supabase
     .from("menu_items")
     .select("id, name")
-    .eq("business_id", business.id);
+    .eq("business_id", orgId);
 
   return (
     <div style={{ padding: "32px", height: "100%", overflowY: "auto", background: "var(--color-shell-bg)", borderRadius: 20 }}>

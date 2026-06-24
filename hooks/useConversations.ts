@@ -5,48 +5,73 @@ import { createClient } from "@/lib/supabase/client";
 
 export interface Conversation {
   id: string;
-  location_id: string;
   customer_name: string | null;
   table_number: string | null;
-  session_token: string;
   status: "open" | "resolved";
   created_at: string;
   last_message_at: string;
-  locations?: { name: string; businesses?: { name: string } };
-  latestMessage?: string;
+  location_id: string;
+  locations?: {
+    name: string;
+    business_id: string;
+  } | null;
 }
 
-export function useConversations(businessId: string | null) {
+export function useConversations(contextId: string | null, contextType: "org" | "branch" = "branch") {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const supabase = createClient();
 
   useEffect(() => {
-    if (!businessId) return;
+    if (!contextId) {
+      setConversations([]);
+      return;
+    }
 
-    const load = async () => {
-      const { data } = await supabase
+    const fetchConvos = async () => {
+      let query = supabase
         .from("conversations")
-        .select(`*, locations(name, business_id)`)
-        .eq("locations.business_id", businessId)
+        .select(`*, locations!inner(name, business_id)`)
         .order("last_message_at", { ascending: false });
-      setConversations(data ?? []);
+
+      if (contextType === "org") {
+        query = query.eq("locations.business_id", contextId);
+      } else {
+        query = query.eq("location_id", contextId);
+      }
+
+      const { data, error } = await query;
+      if (!error && data) {
+        setConversations(data as unknown as Conversation[]);
+      }
     };
 
-    load();
+    fetchConvos();
+
+    // Note: Supabase realtime filters on joined tables are not supported directly in the channel config
+    // We listen to all conversations if org (not ideal for massive scale but fine for now), 
+    // or specifically location_id if branch.
+    
+    let filterStr = undefined;
+    if (contextType === "branch") {
+      filterStr = `location_id=eq.${contextId}`;
+    }
 
     const channel = supabase
-      .channel(`conversations:${businessId}`)
+      .channel(`conversations:${contextId}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "conversations" },
-        () => load()
+        { event: "*", schema: "public", table: "conversations", filter: filterStr },
+        async (payload) => {
+          // Re-fetch everything on change for simplicity, or we could handle individual events
+          fetchConvos();
+        }
       )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [businessId]);
+  }, [contextId, contextType]);
 
   return { conversations, setConversations };
 }

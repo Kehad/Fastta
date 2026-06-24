@@ -9,21 +9,23 @@ export interface DashboardOrder extends Order {
   } | null;
 }
 
-export function useAllOrders(businessId: string | null) {
+export function useAllOrders(contextId: string | null, contextType: "org" | "branch" = "branch") {
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
   const supabase = createClient();
 
   useEffect(() => {
-    if (!businessId) {
+    if (!contextId) {
       setOrders([]);
       return;
     }
+
+    const filterColumn = contextType === "org" ? "business_id" : "location_id";
 
     // Fetch initial orders
     supabase
       .from("orders")
       .select("*, conversations(table_number, customer_name)")
-      .eq("business_id", businessId)
+      .eq(filterColumn, contextId)
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
         if (!error && data) {
@@ -32,13 +34,11 @@ export function useAllOrders(businessId: string | null) {
       });
 
     // Realtime subscription
-    // Note: Supabase realtime doesn't support joined tables out-of-the-box.
-    // For simplicity, we just refetch the specific order when it updates or is inserted.
     const channel = supabase
-      .channel(`business_orders:${businessId}`)
+      .channel(`orders:${contextId}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "orders", filter: `business_id=eq.${businessId}` },
+        { event: "*", schema: "public", table: "orders", filter: `${filterColumn}=eq.${contextId}` },
         async (payload) => {
           if (payload.eventType === "DELETE") {
             setOrders((prev) => prev.filter((o) => o.id !== payload.old.id));
@@ -66,7 +66,7 @@ export function useAllOrders(businessId: string | null) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [businessId]);
+  }, [contextId, contextType]);
 
   return { orders };
 }

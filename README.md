@@ -1,20 +1,30 @@
-# Fastta — V1
+# Fastta — Restaurant Management & KDS
 
-QR-based messaging platform for physical businesses. Customers scan a QR code and chat with staff instantly. No app download required.
+Fastta has evolved into a fully-fledged Restaurant Management Platform and Kitchen Display System (KDS). Customers scan a QR code to view menus, place orders, and chat with staff instantly—no app download required. 
 
-## Stack
+## Features
+
+- **Customer Ordering (Eat-In & Take-Out):** Customers can browse the digital menu, add items to their cart, and place orders directly from their phone.
+- **Kitchen Display System (KDS):** A full-screen, real-time widget for kitchen staff to manage processing, ready, and completed orders, complete with a live queue.
+- **Real-Time Inbox:** Instant, 2-way messaging between customers and staff.
+- **Menu Management:** Add products, set pricing, manage sold-out statuses, and categorize items.
+- **Marketing Hub:** Tools for promotions, coupon codes, loyalty programs, broadcasts, and automated review collection.
+- **Store Setup:** Manage your business profile, customize your storefront, and download standalone applications.
+- **Analytics:** Track revenue, order volumes, peak hours, and top-selling items.
+- **Staff Management:** Manage waiters and kitchen staff accounts.
+
+## Tech Stack
 
 - **Next.js 14** (App Router)
-- **Supabase** — auth, Postgres, Realtime
-- **Tailwind CSS**
+- **Supabase** (Auth, PostgreSQL, Realtime WebSockets)
+- **Tailwind CSS** (Vivid Tangerine / Deep Space Blue Theme)
 - **TypeScript**
-- **Deployed on Vercel**
 
 ---
 
-## Getting started
+## Getting Started
 
-### 1. Clone & install
+### 1. Clone & Install
 
 ```bash
 git clone <your-repo>
@@ -22,12 +32,14 @@ cd fastta
 npm install
 ```
 
-### 2. Create a Supabase project
+### 2. Configure Supabase
 
-1. Go to [supabase.com](https://supabase.com) → New project
-2. Copy your **Project URL** and **anon key** from Settings → API
+1. Go to [supabase.com](https://supabase.com) and create a New Project.
+2. Navigate to **Project Settings → API** and copy your **Project URL** and **anon key**.
 
-### 3. Set environment variables
+### 3. Environment Variables
+
+Create your local environment file:
 
 ```bash
 cp .env.example .env.local
@@ -35,102 +47,68 @@ cp .env.example .env.local
 
 Fill in `.env.local`:
 
-```
+```env
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-### 4. Run the database migration
+### 4. Database Migrations
 
-In your Supabase project → SQL Editor → paste the contents of:
+In your Supabase project's SQL Editor, paste and run all migration scripts located in `supabase/migrations/` in sequential order (e.g., `001_init.sql`, `014_delivery_and_packaging.sql`, etc.). This will create all tables, policies, and enable Realtime functionality.
 
-```
-supabase/migrations/001_init.sql
-```
-
-Run it. This creates all tables, RLS policies, and enables Realtime.
-
-### 5. Start the dev server
+### 5. Run Locally
 
 ```bash
 npm run dev
 ```
 
-Visit `http://localhost:3000` — you'll be redirected to `/dashboard`.
+Visit `http://localhost:3000`. You'll be prompted to register and then redirected to your `/dashboard`.
 
 ---
 
-## How it works
-
-### Business flow
-
-1. Register at `/register` → creates business + first location
-2. Go to **QR Codes** → download QR for each location
-3. Print and place QR codes on tables
-4. Monitor **Messages** inbox — conversations appear in real time
-
-### Customer flow
-
-1. Customer scans QR code
-2. Lands on `yourapp.com/b/<location-slug>`
-3. Optionally enters name + table number
-4. Types messages → appear instantly in business dashboard
-5. No account, no app — session stored in browser
-
----
-
-## Project structure
+## Project Structure
 
 ```
 fastta/
 ├── app/
-│   ├── (auth)/login/          # Login page
-│   ├── (auth)/register/       # Registration page
-│   ├── dashboard/             # Protected business dashboard
-│   │   ├── page.tsx           # Inbox (conversation list + chat)
-│   │   ├── qr/page.tsx        # QR code manager
-│   │   └── settings/page.tsx  # Business settings
-│   └── b/[slug]/page.tsx      # Customer-facing chat page
+│   ├── dashboard/             # Protected dashboard router
+│   │   ├── org/               # Organization-level dashboard
+│   │   │   ├── analytics/     # Aggregated revenue & order analytics
+│   │   │   ├── settings/      # Org settings & global branding
+│   │   │   └── staff/         # Org-wide team management
+│   │   └── branch/            # Branch-level operational dashboard
+│   │       └── [branchId]/
+│   │           ├── analytics/ # Branch-specific analytics
+│   │           ├── inbox/     # Real-time messaging for branch
+│   │           ├── marketing/ # Promos, coupons, loyalty, broadcasts
+│   │           ├── menu/      # Branch-specific menu management
+│   │           ├── orders/    # Order history and management
+│   │           ├── qr/        # QR Code generation for branch
+│   │           ├── staff/     # Branch team management
+│   │           └── store-setup/# Branch settings & KDS Launcher
+│   └── b/[slug]/page.tsx      # Customer-facing menu & chat page
 ├── components/
-│   ├── Sidebar.tsx            # Left navigation
-│   ├── Topbar.tsx             # Top header bar
-│   ├── InboxClient.tsx        # Realtime inbox + chat UI
-│   └── QRManager.tsx          # QR generation + download
-├── hooks/
-│   ├── useMessages.ts         # Realtime message subscription
-│   └── useConversations.ts    # Realtime conversation list
-├── lib/
-│   ├── supabase/client.ts     # Browser Supabase client
-│   ├── supabase/server.ts     # Server Supabase client
-│   ├── supabase/middleware.ts # Auth session refresh
-│   └── qr.ts                  # QR code generation utility
-└── supabase/migrations/
-    └── 001_init.sql           # Full database schema + RLS
+│   ├── AnalyticsDashboard.tsx # Data visualization
+│   ├── WaiterDashboardClient.tsx # Full-screen KDS
+│   ├── OrdersTable.tsx        # Centralized order management
+│   ├── MenuManager.tsx        # Product catalog
+│   ├── MarketingClient.tsx    # Marketing feature toggles
+│   └── Sidebar.tsx            # Context-aware global navigation (Org vs Branch)
+├── hooks/                     # Context-aware React hooks (Supabase realtime)
+├── lib/                       # Supabase client singletons
+└── supabase/migrations/       # PostgreSQL schema & policies (Multi-tenant RLS)
 ```
 
 ---
 
-## Deploy to Vercel
+## Deployment
+
+To deploy to Vercel:
 
 ```bash
 npm i -g vercel
 vercel
 ```
 
-Add your environment variables in the Vercel dashboard under Project → Settings → Environment Variables. Change `NEXT_PUBLIC_APP_URL` to your production URL.
-
----
-
-## V2 roadmap
-
-- Staff assignment per conversation
-- Conversation status (Open / In Progress / Resolved)
-- SMS notifications to staff phone
-- Multiple agents per business
-
-## V3 roadmap (industry-specific)
-
-- **Restaurants**: menu, order tracking, bill requests
-- **Pharmacies**: product availability, prescription upload
-- **Banks**: service requests, appointment routing
+Ensure you add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and change `NEXT_PUBLIC_APP_URL` to your production domain in the Vercel project settings.

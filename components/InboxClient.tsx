@@ -12,11 +12,12 @@ interface Conversation {
   table_number: string | null;
   status: string;
   last_message_at: string;
-  locations?: { name: string };
+  locations?: { name: string } | null;
 }
 
 interface Props {
-  businessId: string | null;
+  contextId: string | null;
+  contextType: "org" | "branch";
   initialConversations: Conversation[];
 }
 
@@ -43,7 +44,7 @@ const AVATAR_COLORS = [
   { bg: "#FBEAF0", fg: "#993556" },
 ];
 
-export default function InboxClient({ businessId, initialConversations }: Props) {
+export default function InboxClient({ contextId, contextType, initialConversations }: Props) {
   const [activeId, setActiveId] = useState<string | null>(
     initialConversations[0]?.id ?? null
   );
@@ -53,7 +54,7 @@ export default function InboxClient({ businessId, initialConversations }: Props)
   
 
 
-  const { conversations } = useConversations(businessId);
+  const { conversations } = useConversations(contextId, contextType);
   const allConvs = conversations.length ? conversations : initialConversations;
   const messages = useMessages(activeId);
   const { orders } = useOrders(activeId);

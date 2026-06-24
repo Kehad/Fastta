@@ -42,7 +42,6 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [allowTakeOut, setAllowTakeOut] = useState(true);
   const [packagingFee, setPackagingFee] = useState(0);
   const [themeColor, setThemeColor] = useState("#fb8500");
-  const [themeColor, setThemeColor] = useState("#fb8500");
   const [confirmingOrder, setConfirmingOrder] = useState(false);
   const [paymentSession, setPaymentSession] = useState<{ id: string, amount: number } | null>(null);
   
@@ -57,26 +56,41 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
 
   const [queuePositions, setQueuePositions] = useState<Record<string, number>>({});
 
+  // Derive active order IDs as a stable string to prevent infinite useEffect loops
+  const activeOrderIds = orders
+    .filter(o => o.payment_status === "confirmed" && o.order_status !== "completed")
+    .map(o => o.id)
+    .sort()
+    .join(",");
+
   useEffect(() => {
-    const activeOrders = orders.filter(o => o.payment_status === "confirmed" && o.order_status !== "completed");
-    if (activeOrders.length === 0) return;
+    if (!activeOrderIds) return;
+
+    const ids = activeOrderIds.split(",");
 
     const fetchQueue = async () => {
       const positions: Record<string, number> = {};
-      for (const o of activeOrders) {
-        const { data } = await supabase.rpc("get_queue_position", { p_order_id: o.id });
-        if (data !== null) {
-          positions[o.id] = data;
-        }
-      }
+      
+      // Fetch all queue positions in parallel instead of sequentially
+      await Promise.all(
+        ids.map(async (id) => {
+          const { data } = await supabase.rpc("get_queue_position", { p_order_id: id });
+          if (data !== null) {
+            positions[id] = data;
+          }
+        })
+      );
+
       setQueuePositions(prev => JSON.stringify(prev) === JSON.stringify(positions) ? prev : positions);
     };
 
     fetchQueue();
-    const interval = setInterval(fetchQueue, 10000);
+    // Poll every 15 seconds to update positions as other people's orders complete
+    const interval = setInterval(fetchQueue, 15000);
+    
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orders]);
+  }, [activeOrderIds]);
 
   useEffect(() => {
     if (orders.some(o => o.order_status === "completed") && !feedbackSubmitted) {

@@ -4,38 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMobileMenu } from "./MobileMenuContext";
 
-const navItems = [
-  {
-    section: "Overview",
-    items: [
-      { href: "/dashboard",           label: "Dashboard",   icon: <DashIcon /> },
-      { href: "/dashboard/analytics", label: "Analytics",   icon: <AnalyticsIcon /> },
-    ],
-  },
-  {
-    section: "Operations",
-    items: [
-      { href: "/dashboard/orders",    label: "Orders",      icon: <OrdersIcon /> },
-      { href: "/dashboard/menu",      label: "Menu",        icon: <MenuIcon /> },
-      { href: "/dashboard/staff",     label: "Staff",       icon: <StaffIcon /> },
-    ],
-  },
-  {
-    section: "Engage",
-    items: [
-      { href: "/dashboard/inbox",     label: "Inbox",       icon: <MsgIcon /> },
-      { href: "/dashboard/marketing", label: "Marketing",   icon: <MarketingIcon /> },
-    ],
-  },
-  {
-    section: "Management",
-    items: [
-      { href: "/dashboard/qr", label: "QR Codes", icon: <QRIcon /> },
-      { href: "/dashboard/store-setup", label: "Store Setup", icon: <SettingsIcon /> },
-    ],
-  },
-];
-
 function DashIcon() {
   return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.8"/></svg>;
 }
@@ -47,9 +15,6 @@ function MsgIcon() {
 }
 function MenuIcon() {
   return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M9 12h6M9 16h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>;
-}
-function DeliveryIcon() {
-  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="5.5" cy="18.5" r="2.5" stroke="currentColor" strokeWidth="1.8"/><circle cx="18.5" cy="18.5" r="2.5" stroke="currentColor" strokeWidth="1.8"/></svg>;
 }
 function StaffIcon() {
   return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.8"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
@@ -66,17 +31,83 @@ function SettingsIcon() {
 function AnalyticsIcon() {
   return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
+function BranchIcon() {
+  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+}
+function BillingIcon() {
+  return <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="1.8"/><path d="M2 10h20" stroke="currentColor" strokeWidth="1.8"/></svg>;
+}
 
 interface SidebarProps {
   business: { name: string; type: string } | null;
+  context?: "org" | "branch";
+  branchId?: string;
 }
 
-export default function Sidebar({ business }: SidebarProps) {
+export default function Sidebar({ business, context = "org", branchId }: SidebarProps) {
   const pathname = usePathname();
   const { isMobileMenuOpen, setMobileMenuOpen } = useMobileMenu();
 
-  const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+  const orgNavItems = [
+    {
+      section: "Overview",
+      items: [
+        { href: "/dashboard/org",           label: "Dashboard",   icon: <DashIcon /> },
+        { href: "/dashboard/org/branches",  label: "Branches",    icon: <BranchIcon /> },
+        { href: "/dashboard/org/analytics", label: "Analytics",   icon: <AnalyticsIcon /> },
+      ],
+    },
+    {
+      section: "Management",
+      items: [
+        { href: "/dashboard/org/staff",     label: "Staff",       icon: <StaffIcon /> },
+        { href: "/dashboard/org/billing",   label: "Billing",     icon: <BillingIcon /> },
+        { href: "/dashboard/org/settings",  label: "Settings",    icon: <SettingsIcon /> },
+      ],
+    },
+  ];
+
+  const branchNavItems = [
+    {
+      section: "Overview",
+      items: [
+        { href: `/dashboard/branch/${branchId}`,           label: "Dashboard",   icon: <DashIcon /> },
+        { href: `/dashboard/branch/${branchId}/analytics`, label: "Analytics",   icon: <AnalyticsIcon /> },
+      ],
+    },
+    {
+      section: "Operations",
+      items: [
+        { href: `/dashboard/branch/${branchId}/orders`,    label: "Orders",      icon: <OrdersIcon /> },
+        { href: `/dashboard/branch/${branchId}/menu`,      label: "Menu",        icon: <MenuIcon /> },
+        { href: `/dashboard/branch/${branchId}/staff`,     label: "Staff",       icon: <StaffIcon /> },
+      ],
+    },
+    {
+      section: "Engage",
+      items: [
+        { href: `/dashboard/branch/${branchId}/inbox`,     label: "Inbox",       icon: <MsgIcon /> },
+        { href: `/dashboard/branch/${branchId}/marketing`, label: "Marketing",   icon: <MarketingIcon /> },
+      ],
+    },
+    {
+      section: "Management",
+      items: [
+        { href: `/dashboard/branch/${branchId}/qr`, label: "QR Codes", icon: <QRIcon /> },
+        { href: `/dashboard/branch/${branchId}/store-setup`, label: "Store Setup", icon: <SettingsIcon /> },
+      ],
+    },
+  ];
+
+  const navItems = context === "org" ? orgNavItems : branchNavItems;
+
+  const isActive = (href: string) => {
+    // Exact match for the dashboard root, prefix match for others to keep active state when inside subpages
+    if (href.endsWith("/dashboard/org") || href.endsWith(`/dashboard/branch/${branchId}`)) {
+      return pathname === href;
+    }
+    return pathname.startsWith(href);
+  };
 
   return (
     <>

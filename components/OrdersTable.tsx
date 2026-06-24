@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useAllOrders } from "@/hooks/useAllOrders";
 import { createClient } from "@/lib/supabase/client";
 
-export default function OrdersTable({ businessId }: { businessId: string }) {
-  const { orders } = useAllOrders(businessId);
+export default function OrdersTable({ contextId, contextType }: { contextId: string, contextType: "org" | "branch" }) {
+  const { orders } = useAllOrders(contextId, contextType);
   const supabase = createClient();
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
 
