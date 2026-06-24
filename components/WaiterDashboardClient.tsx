@@ -47,43 +47,43 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#F5F5F7", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--secondary-900)", fontFamily: "var(--font-text)" }}>
       {/* Header */}
-      <div style={{ background: "white", padding: "16px 24px", borderBottom: "1px solid #EAEAEA", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 10 }}>
+      <div style={{ background: "var(--secondary-800)", padding: "16px 24px", borderBottom: "1px solid var(--secondary-700)", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 10 }}>
         <div>
-          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: "#111" }}>{businessName}</h1>
-          <div style={{ fontSize: 13, color: "#666", marginTop: 2 }}>Welcome, {waiterName}</div>
+          <h1 style={{ fontSize: "var(--text-lg)", fontWeight: "var(--weight-bold)", margin: 0, color: "var(--neutral-50)" }}>{businessName}</h1>
+          <div style={{ fontSize: "var(--text-sm)", color: "var(--secondary-200)", marginTop: 2 }}>Welcome, {waiterName}</div>
         </div>
         <button 
           onClick={handleLogout}
-          style={{ background: "#FEE2E2", color: "#DC2626", border: "none", padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+          style={{ background: "var(--error-50)", color: "var(--error-500)", border: "1px solid var(--error-100)", padding: "8px 16px", borderRadius: 8, fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", cursor: "pointer", transition: "background 0.2s" }}
         >
           Sign Out
         </button>
       </div>
 
-      <div style={{ padding: 24, maxWidth: 800, margin: "0 auto", display: "flex", flexDirection: "column", gap: 32 }}>
+      <div style={{ padding: 32, width: "100%", display: "grid", gap: 32, gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", alignItems: "start" }}>
         
         {/* My Tasks Section */}
         <section>
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: "#111", marginBottom: 16 }}>My Tasks ({myOrders.length})</h2>
+          <h2 style={{ fontSize: "var(--text-lg)", fontWeight: "var(--weight-bold)", color: "var(--neutral-50)", marginBottom: 16 }}>My Tasks ({myOrders.length})</h2>
           {myOrders.length === 0 ? (
-            <div style={{ background: "white", padding: 24, borderRadius: 12, textAlign: "center", color: "#888", fontSize: 14, border: "1px solid #EAEAEA" }}>
+            <div style={{ background: "var(--secondary-800)", padding: 24, borderRadius: 12, textAlign: "center", color: "var(--secondary-200)", fontSize: "var(--text-base)", border: "1px solid var(--secondary-700)" }}>
               You don&apos;t have any active orders right now.
             </div>
           ) : (
             <div style={{ display: "grid", gap: 16 }}>
               {myOrders.map(order => (
-                <div key={order.id} style={{ background: "white", padding: 20, borderRadius: 12, border: "1px solid #EAEAEA", display: "flex", flexDirection: "column", gap: 12 }}>
+                <div key={order.id} style={{ background: "var(--secondary-800)", padding: 20, borderRadius: 12, border: "1px solid var(--secondary-700)", display: "flex", flexDirection: "column", gap: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                     <div>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: "#111" }}>Order #{order.id.slice(0, 6).toUpperCase()}</div>
-                      <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>{order.description}</div>
+                      <div style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", color: "var(--neutral-50)" }}>Order #{order.id.slice(0, 6).toUpperCase()}</div>
+                      <div style={{ fontSize: "var(--text-sm)", color: "var(--secondary-200)", marginTop: 4 }}>{order.description}</div>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: "#111" }}>₦{order.total_amount.toLocaleString()}</div>
+                      <div style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", color: "var(--primary-600)" }}>₦{order.total_amount.toLocaleString()}</div>
                       {order.conversations?.table_number && (
-                        <div style={{ fontSize: 12, background: "#E0F2FE", color: "#0284C7", padding: "2px 8px", borderRadius: 12, display: "inline-block", marginTop: 4, fontWeight: 600 }}>
+                        <div style={{ fontSize: "var(--text-xs)", background: "var(--primary-100)", color: "var(--primary-600)", padding: "4px 10px", borderRadius: 12, display: "inline-block", marginTop: 6, fontWeight: "var(--weight-semibold)" }}>
                           Table {order.conversations.table_number}
                         </div>
                       )}
@@ -95,7 +95,7 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
                       <button 
                         onClick={() => updateStatus(order.id, "ready")}
                         disabled={loadingOrderId === order.id}
-                        style={{ flex: 1, padding: "10px", borderRadius: 8, border: "none", background: "#7B61FF", color: "white", fontWeight: 600, cursor: "pointer", opacity: loadingOrderId === order.id ? 0.7 : 1 }}
+                        style={{ flex: 1, padding: "12px", borderRadius: 8, border: "none", background: "var(--primary-600)", color: "white", fontWeight: "var(--weight-semibold)", cursor: "pointer", opacity: loadingOrderId === order.id ? 0.7 : 1, transition: "opacity 0.2s" }}
                       >
                         Mark Ready
                       </button>
@@ -104,7 +104,7 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
                       <button 
                         onClick={() => updateStatus(order.id, "completed")}
                         disabled={loadingOrderId === order.id}
-                        style={{ flex: 1, padding: "10px", borderRadius: 8, border: "none", background: "#10B981", color: "white", fontWeight: 600, cursor: "pointer", opacity: loadingOrderId === order.id ? 0.7 : 1 }}
+                        style={{ flex: 1, padding: "12px", borderRadius: 8, border: "none", background: "var(--success-500)", color: "white", fontWeight: "var(--weight-semibold)", cursor: "pointer", opacity: loadingOrderId === order.id ? 0.7 : 1, transition: "opacity 0.2s" }}
                       >
                         Mark Completed
                       </button>
@@ -118,28 +118,28 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
 
         {/* Available Orders Section */}
         <section>
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: "#111", marginBottom: 16 }}>Available Orders ({availableOrders.length})</h2>
+          <h2 style={{ fontSize: "var(--text-lg)", fontWeight: "var(--weight-bold)", color: "var(--neutral-50)", marginBottom: 16 }}>Available Orders ({availableOrders.length})</h2>
           {availableOrders.length === 0 ? (
-            <div style={{ background: "white", padding: 24, borderRadius: 12, textAlign: "center", color: "#888", fontSize: 14, border: "1px solid #EAEAEA" }}>
+            <div style={{ background: "var(--secondary-800)", padding: 24, borderRadius: 12, textAlign: "center", color: "var(--secondary-200)", fontSize: "var(--text-base)", border: "1px dashed var(--secondary-700)" }}>
               No new orders available to accept.
             </div>
           ) : (
             <div style={{ display: "grid", gap: 16 }}>
               {availableOrders.map(order => (
-                <div key={order.id} style={{ background: "white", padding: 20, borderRadius: 12, border: "1px dashed #CCC", display: "flex", flexDirection: "column", gap: 12 }}>
+                <div key={order.id} style={{ background: "var(--secondary-800)", padding: 20, borderRadius: 12, border: "1px dashed var(--secondary-700)", display: "flex", flexDirection: "column", gap: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                     <div>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: "#111" }}>Order #{order.id.slice(0, 6).toUpperCase()}</div>
-                      <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>{order.description}</div>
+                      <div style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", color: "var(--neutral-50)" }}>Order #{order.id.slice(0, 6).toUpperCase()}</div>
+                      <div style={{ fontSize: "var(--text-sm)", color: "var(--secondary-200)", marginTop: 4 }}>{order.description}</div>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: "#111" }}>₦{order.total_amount.toLocaleString()}</div>
+                      <div style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", color: "var(--primary-600)" }}>₦{order.total_amount.toLocaleString()}</div>
                       {order.conversations?.table_number ? (
-                        <div style={{ fontSize: 12, background: "#E0F2FE", color: "#0284C7", padding: "2px 8px", borderRadius: 12, display: "inline-block", marginTop: 4, fontWeight: 600 }}>
+                        <div style={{ fontSize: "var(--text-xs)", background: "var(--primary-100)", color: "var(--primary-600)", padding: "4px 10px", borderRadius: 12, display: "inline-block", marginTop: 6, fontWeight: "var(--weight-semibold)" }}>
                           Table {order.conversations.table_number}
                         </div>
                       ) : (
-                        <div style={{ fontSize: 12, background: "#F1F5F9", color: "#475569", padding: "2px 8px", borderRadius: 12, display: "inline-block", marginTop: 4, fontWeight: 600 }}>
+                        <div style={{ fontSize: "var(--text-xs)", background: "var(--secondary-700)", color: "var(--secondary-100)", padding: "4px 10px", borderRadius: 12, display: "inline-block", marginTop: 6, fontWeight: "var(--weight-semibold)" }}>
                           Walk-in / Takeaway
                         </div>
                       )}
@@ -150,7 +150,7 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
                     <button 
                       onClick={() => acceptOrder(order.id)}
                       disabled={loadingOrderId === order.id}
-                      style={{ width: "100%", padding: "10px", borderRadius: 8, border: "none", background: "#fb8500", color: "white", fontWeight: 600, cursor: "pointer", opacity: loadingOrderId === order.id ? 0.7 : 1 }}
+                      style={{ width: "100%", padding: "12px", borderRadius: 8, border: "none", background: "var(--primary-600)", color: "white", fontWeight: "var(--weight-semibold)", cursor: "pointer", opacity: loadingOrderId === order.id ? 0.7 : 1, transition: "opacity 0.2s" }}
                     >
                       {loadingOrderId === order.id ? "Accepting..." : "Accept Order"}
                     </button>

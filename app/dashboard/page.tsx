@@ -96,7 +96,7 @@ export default async function DashboardPage() {
         <div style={{ background: "white", borderRadius: 14, border: "1px solid var(--color-border)", overflow: "hidden" }}>
           <div style={{ padding: "16px 18px", borderBottom: "1px solid var(--color-border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ fontSize: 14, fontWeight: 700 }}>Recent conversations</div>
-            <Link href="/dashboard/messages" style={{ fontSize: 12, color: "var(--color-brand)", textDecoration: "none", fontWeight: 500 }}>View all →</Link>
+            <Link href="/dashboard/inbox" style={{ fontSize: 12, color: "var(--color-brand)", textDecoration: "none", fontWeight: 500 }}>View all →</Link>
           </div>
           {(!recent || recent.length === 0) ? (
             <div style={{ padding: 24, textAlign: "center", fontSize: 13, color: "var(--color-text-tertiary)" }}>
@@ -142,14 +142,14 @@ export default async function DashboardPage() {
             <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>Quick actions</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[
-                { href: "/dashboard/messages", label: "Open inbox", icon: "💬", desc: `${open ?? 0} open conversation${(open ?? 0) !== 1 ? "s" : ""}` },
+                { href: "/dashboard/inbox", label: "Open inbox", icon: "💬", desc: `${open ?? 0} open conversation${(open ?? 0) !== 1 ? "s" : ""}` },
                 { href: "/dashboard/qr", label: "Manage QR codes", icon: "⬡", desc: `${locationsCount ?? 0} location${(locationsCount ?? 0) !== 1 ? "s" : ""}` },
                 { href: "/dashboard/menu", label: "Update menu", icon: "🍽️", desc: "Add items & prices" },
               ].map((action) => (
                 <Link key={action.href} href={action.href} style={{
                   display: "flex", alignItems: "center", gap: 12, padding: "10px 12px",
                   borderRadius: 10, background: "var(--color-brand-light)", textDecoration: "none",
-                  border: "1px solid #E5DEFF", transition: "background 0.12s",
+                  border: "1px solid var(--color-brand-light)", transition: "background 0.12s",
                 }}>
                   <span style={{ fontSize: 18 }}>{action.icon}</span>
                   <div>

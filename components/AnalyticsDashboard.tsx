@@ -35,7 +35,7 @@ export default function AnalyticsDashboard({ orders, feedback, menuItems }: Anal
       if (hour === null) return "N/A";
       const ampm = hour >= 12 ? 'PM' : 'AM';
       const h = hour % 12 || 12;
-      return `${h}:00 ${ampm} - ${h === 11 ? 12 : h + 1}:00 ${hour >= 11 && hour !== 23 ? 'PM' : 'AM'}`;
+      return `${h}:00 ${ampm}`;
     };
 
     const productCounts: Record<string, number> = {};
@@ -75,12 +75,12 @@ export default function AnalyticsDashboard({ orders, feedback, menuItems }: Anal
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       
       {/* Top Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 24 }}>
-        <StatCard title="Total Orders" value={stats.totalOrders} />
-        <StatCard title="Fulfilled Orders" value={stats.fulfilledOrders} />
-        <StatCard title="Total Earned" value={`₦${stats.totalEarned.toLocaleString()}`} />
-        <StatCard title="Peak Hours" value={stats.peakHour} />
-        <StatCard title="Peak Day" value={stats.peakDay} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14 }}>
+        <StatCard title="Total Orders" value={stats.totalOrders} icon="📦" color="#185FA5" />
+        <StatCard title="Fulfilled Orders" value={stats.fulfilledOrders} icon="✅" color="#0EA66B" />
+        <StatCard title="Total Earned" value={`₦${stats.totalEarned.toLocaleString()}`} icon="💰" color="#059669" />
+        <StatCard title="Peak Hours" value={stats.peakHour} icon="⏰" color="#854F0B" />
+        <StatCard title="Peak Day" value={stats.peakDay} icon="📅" color="#993556" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
@@ -156,14 +156,18 @@ export default function AnalyticsDashboard({ orders, feedback, menuItems }: Anal
   );
 }
 
-function StatCard({ title, value }: { title: string, value: string | number }) {
+function StatCard({ title, value, icon, color }: { title: string, value: string | number, icon: string, color: string }) {
   return (
-    <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid var(--color-border)" }}>
-      <div style={{ fontSize: 13, color: "var(--color-text-tertiary)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
-        {title}
-      </div>
-      <div style={{ fontSize: 28, fontWeight: 800, color: "var(--color-text-primary)" }}>
+    <div style={{
+      background: "white", borderRadius: 14, padding: "18px 18px",
+      border: "1px solid var(--color-border)",
+    }}>
+      <div style={{ fontSize: 22, marginBottom: 8 }}>{icon}</div>
+      <div style={{ fontSize: 26, fontWeight: 800, color: color, letterSpacing: "-0.5px" }}>
         {value}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginTop: 4 }}>
+        {title}
       </div>
     </div>
   );
