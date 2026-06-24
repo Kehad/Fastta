@@ -222,3 +222,32 @@ create policy "staff send branch messages"
       )
     )
   );
+
+-- Fix PL/pgSQL function from 016 that hardcoded 'waiters' table
+create or replace function public.is_waiter_for_business(biz_id uuid)
+returns boolean as $$
+begin
+  return exists (
+    select 1 from staff
+    where business_id = biz_id and id = auth.uid()
+  );
+end;
+$$ language plpgsql security definer set search_path = public;
+
+-- Drop old policy and recreate it with the correct name for consistency
+drop policy if exists "waiters read business" on businesses;
+drop policy if exists "staff read business" on businesses;
+
+create policy "staff read business"
+  on businesses for select
+  using ( public.is_waiter_for_business(id) );
+
+-- We can also safely replace the old waiters read locations policy
+drop policy if exists "waiters read locations" on locations;
+drop policy if exists "staff read locations" on locations;
+
+create policy "staff read locations"
+  on locations for select
+  using ( business_id in (
+      select business_id from staff where id = auth.uid()
+  ));
