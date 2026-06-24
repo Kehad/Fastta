@@ -149,6 +149,12 @@ export default function BranchManagerClient({ businessId, initialBranches }: Pro
                 </div>
                 <div className="flex items-center gap-3">
                   <Link 
+                    href={`/dashboard/org/branches/${branch.id}/staff`}
+                    className="px-4 py-2 bg-[#F0F0F2] text-[var(--color-text-secondary)] text-[13px] font-bold rounded-lg hover:bg-[#EAEAEA] transition-colors"
+                  >
+                    Manage Staff
+                  </Link>
+                  <Link 
                     href={`/dashboard/branch/${branch.id}`}
                     className="px-4 py-2 bg-[var(--color-brand-light)] text-[var(--color-brand)] text-[13px] font-bold rounded-lg hover:opacity-80 transition-opacity"
                   >

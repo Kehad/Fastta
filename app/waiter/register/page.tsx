@@ -26,13 +26,13 @@ export default function WaiterRegisterPage() {
     setError("");
 
     // Verify invite code first
-    const { data: business, error: bizError } = await supabase
-      .from("businesses")
-      .select("id")
-      .eq("waiter_invite_code", inviteCode)
+    const { data: branch, error: branchError } = await supabase
+      .from("locations")
+      .select("id, business_id")
+      .eq("staff_invite_code", inviteCode)
       .single();
 
-    if (bizError || !business) {
+    if (branchError || !branch) {
       setError("Invalid or expired invite code.");
       setLoading(false);
       return;
@@ -48,16 +48,18 @@ export default function WaiterRegisterPage() {
 
     const userId = authData.user.id;
 
-    // 2. Insert into waiters table
-    const { error: waiterError } = await supabase.from("waiters").insert({
+    // 2. Insert into staff table
+    const { error: staffError } = await supabase.from("staff").insert({
       id: userId,
-      business_id: business.id,
+      business_id: branch.business_id,
+      branch_id: branch.id,
       name: name,
+      role: "staff"
     });
 
-    if (waiterError) {
-      // If insertion fails, the user is still created in auth, but they won't be a waiter.
-      setError(waiterError.message || "Could not complete waiter registration.");
+    if (staffError) {
+      // If insertion fails, the user is still created in auth, but they won't be staff.
+      setError(staffError.message || "Could not complete staff registration.");
       setLoading(false);
       return;
     }

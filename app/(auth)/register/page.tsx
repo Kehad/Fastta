@@ -128,7 +128,7 @@ export default function RegisterPage() {
         {/* Form Container */}
         <div style={{ maxWidth: 400, width: "100%", margin: "0 auto", marginTop: "20px", marginBottom: "auto" }}>
           <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8, color: "#111" }}>Create Account</h1>
-          <p style={{ fontSize: 14, color: "#666", marginBottom: 32 }}>Register your business to get started</p>
+          <p style={{ fontSize: 14, color: "#666", marginBottom: 32 }}>Register your organization to get started</p>
 
           {error && (
             <div style={{ background: "#FFF0F0", border: "1px solid #FFC0C0", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "#CC2222", marginBottom: 16 }}>
@@ -141,7 +141,7 @@ export default function RegisterPage() {
               type="text"
               value={bizName}
               onChange={(e) => setBizName(e.target.value)}
-              placeholder="Business Name"
+              placeholder="Organization Name"
               style={{ width: "100%", padding: "16px 20px", borderRadius: 12, border: "1px solid #EAEAEA", fontSize: 14, outline: "none", background: "white", color: "#111" }}
             />
           </div>
@@ -151,7 +151,7 @@ export default function RegisterPage() {
               type="text"
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
-              placeholder="First Location (e.g. Main Floor)"
+              placeholder="First Branch Name (e.g. Downtown)"
               style={{ width: "100%", padding: "16px 20px", borderRadius: 12, border: "1px solid #EAEAEA", fontSize: 14, outline: "none", background: "white", color: "#111" }}
             />
           </div>
