@@ -31,6 +31,16 @@ alter index if exists idx_waiters_business rename to idx_staff_organization;
 -- Fix table references in orders
 alter table orders rename column waiter_id to staff_id;
 
+-- Add location_id to orders
+alter table orders add column if not exists location_id uuid references locations(id) on delete cascade;
+
+-- Populate location_id in orders based on conversation_id
+update orders o
+set location_id = c.location_id
+from conversations c
+where o.conversation_id = c.id
+  and o.location_id is null;
+
 -- 5. Drop old policies for Staff (waiters) and rebuild them for the multi-tenant model
 drop policy if exists "owner manages waiters" on staff;
 drop policy if exists "waiters read own profile" on staff;

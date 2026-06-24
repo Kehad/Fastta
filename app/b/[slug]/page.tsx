@@ -26,6 +26,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [bizId, setBizId] = useState<string | null>(null);
+  const [locId, setLocId] = useState<string | null>(null);
   const [bizName, setBizName] = useState("");
   const [bizLogo, setBizLogo] = useState<string | null>(null);
   const [locName, setLocName] = useState("");
@@ -56,41 +57,26 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
 
   const [queuePositions, setQueuePositions] = useState<Record<string, number>>({});
 
-  // Derive active order IDs as a stable string to prevent infinite useEffect loops
-  const activeOrderIds = orders
-    .filter(o => o.payment_status === "confirmed" && o.order_status !== "completed")
-    .map(o => o.id)
-    .sort()
-    .join(",");
-
   useEffect(() => {
-    if (!activeOrderIds) return;
-
-    const ids = activeOrderIds.split(",");
+    const activeOrders = orders.filter(o => o.payment_status === "confirmed" && o.order_status !== "completed");
+    if (activeOrders.length === 0) return;
 
     const fetchQueue = async () => {
       const positions: Record<string, number> = {};
-      
-      // Fetch all queue positions in parallel instead of sequentially
-      await Promise.all(
-        ids.map(async (id) => {
-          const { data } = await supabase.rpc("get_queue_position", { p_order_id: id });
-          if (data !== null) {
-            positions[id] = data;
-          }
-        })
-      );
-
+      for (const o of activeOrders) {
+        const { data } = await supabase.rpc("get_queue_position", { p_order_id: o.id });
+        if (data !== null) {
+          positions[o.id] = data;
+        }
+      }
       setQueuePositions(prev => JSON.stringify(prev) === JSON.stringify(positions) ? prev : positions);
     };
 
     fetchQueue();
-    // Poll every 15 seconds to update positions as other people's orders complete
-    const interval = setInterval(fetchQueue, 15000);
-    
+    const interval = setInterval(fetchQueue, 10000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeOrderIds]);
+  }, [orders]);
 
   useEffect(() => {
     if (orders.some(o => o.order_status === "completed") && !feedbackSubmitted) {
@@ -106,23 +92,24 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
     // Load location + business info
     supabase
       .from("locations")
-      .select("name, businesses(id, name, type, logo_url, enable_queue, allow_eat_in, allow_take_out, allow_delivery, packaging_fee, theme_color, delivery_areas(id, area_name, delivery_fee))")
+      .select("id, name, enable_queue, allow_eat_in, allow_take_out, allow_delivery, packaging_fee, theme_color, logo_url, businesses(id, name, type)")
       .eq("slug", params.slug)
       .single()
       .then(({ data }) => {
         if (data) {
+          setLocId(data.id);
           setLocName(data.name);
           const biz = data.businesses as any;
           setBizId(biz?.id ?? null);
           setBizName(biz?.name ?? "");
-          setBizLogo(biz?.logo_url ?? null);
+          setBizLogo(data.logo_url ?? null);
           setBizType(biz?.type ?? "");
-          setBizEnableQueue(!!biz?.enable_queue);
-          setAllowEatIn(biz?.allow_eat_in ?? true);
-          setAllowTakeOut(biz?.allow_take_out ?? true);
-          setPackagingFee(biz?.packaging_fee ?? 0);
-          setThemeColor(biz?.theme_color ?? "#fb8500");
-          if (!biz?.allow_eat_in && biz?.allow_take_out) setOrderType("take_out");
+          setBizEnableQueue(!!data.enable_queue);
+          setAllowEatIn(data.allow_eat_in ?? true);
+          setAllowTakeOut(data.allow_take_out ?? true);
+          setPackagingFee(data.packaging_fee ?? 0);
+          setThemeColor(data.theme_color ?? "#fb8500");
+          if (!data.allow_eat_in && data.allow_take_out) setOrderType("take_out");
         }
       });
 
@@ -241,6 +228,7 @@ export default function CustomerChatPage({ params }: { params: { slug: string } 
       .insert({
         conversation_id: conversationId,
         business_id: bizId,
+        location_id: locId,
         description,
         total_amount,
         payment_status: "awaiting_payment",
