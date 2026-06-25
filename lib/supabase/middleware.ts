@@ -34,9 +34,10 @@ export async function updateSession(request: NextRequest) {
       url.pathname = "/login";
       return NextResponse.redirect(url);
     }
-    if (request.nextUrl.pathname.startsWith("/waiter/dashboard")) {
+    // If trying to access admin dashboard without being logged in, redirect to login
+    if (request.nextUrl.pathname.startsWith("/admin") && request.nextUrl.pathname !== "/admin/login" && request.nextUrl.pathname !== "/admin/register") {
       const url = request.nextUrl.clone();
-      url.pathname = "/waiter/login";
+      url.pathname = "/admin/login";
       return NextResponse.redirect(url);
     }
   }

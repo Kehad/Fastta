@@ -64,7 +64,7 @@ export default function WaiterRegisterPage() {
       return;
     }
 
-    router.push("/waiter/dashboard");
+    router.push("/admin");
   };
 
   return (
@@ -112,7 +112,7 @@ export default function WaiterRegisterPage() {
           <div style={{ width: 36, height: 36, background: "#fb8500", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path d="M4 4h16v12H4V4zm0 12l4 4h8l4-4" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </div>
-          <span style={{ fontSize: 20, fontWeight: 800, color: "#0A0A0F" }}>Fastta Waiter Portal</span>
+          <span style={{ fontSize: 20, fontWeight: 800, color: "#0A0A0F" }}>Fastta Staff Portal</span>
         </div>
 
         <div style={{ maxWidth: 400, width: "100%", margin: "0 auto", marginTop: "20px", marginBottom: "auto" }}>
@@ -191,7 +191,7 @@ export default function WaiterRegisterPage() {
 
           <div style={{ textAlign: "center", marginTop: 32, fontSize: 13, color: "#666" }}>
             Already registered?{" "}
-            <Link href="/waiter/login" style={{ color: "#111", fontWeight: 700, textDecoration: "none" }}>
+            <Link href="/admin/login" style={{ color: "#111", fontWeight: 700, textDecoration: "none" }}>
               Sign in
             </Link>
           </div>

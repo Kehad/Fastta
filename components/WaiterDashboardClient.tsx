@@ -9,10 +9,11 @@ interface Props {
   waiterName: string;
   businessId: string;
   businessName: string;
+  branchId: string;
 }
 
-export default function WaiterDashboardClient({ waiterId, waiterName, businessId, businessName }: Props) {
-  const { orders } = useAllOrders(businessId);
+export default function WaiterDashboardClient({ waiterId, waiterName, businessId, businessName, branchId }: Props) {
+  const { orders } = useAllOrders(branchId, "branch");
   const [loadingOrderId, setLoadingOrderId] = useState<string | null>(null);
   const supabase = createClient();
 
@@ -25,7 +26,7 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    window.location.href = "/waiter/login";
+    window.location.href = "/admin/login";
   };
 
   const acceptOrder = async (orderId: string) => {

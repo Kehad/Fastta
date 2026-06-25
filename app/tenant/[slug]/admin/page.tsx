@@ -7,7 +7,7 @@ export default async function WaiterDashboardPage() {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/waiter/login");
+    redirect("/admin/login");
   }
 
   const { data: waiter, error: waiterError } = await supabase
@@ -25,9 +25,9 @@ export default async function WaiterDashboardPage() {
     return (
       <div style={{ padding: 40, textAlign: "center", fontFamily: "sans-serif" }}>
         <h2>Access Denied</h2>
-        <p>You do not have a registered waiter account.</p>
+        <p>You do not have a registered staff account for this branch.</p>
         <p style={{ fontSize: 12, color: "#666", marginTop: 10 }}>If you recently registered, please ensure your manager provided a valid invite code.</p>
-        <a href="/waiter/login" style={{ color: "blue", textDecoration: "underline", display: "block", marginTop: 20 }}>Return to Login</a>
+        <a href="/admin/login" style={{ color: "blue", textDecoration: "underline", display: "block", marginTop: 20 }}>Return to Login</a>
       </div>
     );
   }

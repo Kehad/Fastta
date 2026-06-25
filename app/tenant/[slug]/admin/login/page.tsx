@@ -23,7 +23,7 @@ export default function WaiterLoginPage() {
       setError(error.message);
       setLoading(false);
     } else {
-      router.push("/waiter/dashboard");
+      router.push("/admin");
     }
   };
 
@@ -98,8 +98,8 @@ export default function WaiterLoginPage() {
 
           {/* Footer Link */}
           <div style={{ textAlign: "center", marginTop: 32, fontSize: 13, color: "#666" }}>
-            Don&apos;t have a waiter account?{" "}
-            <Link href="/waiter/register" style={{ color: "#111", fontWeight: 700, textDecoration: "none" }}>
+            Don&apos;t have a staff account?{" "}
+            <Link href="/admin/register" style={{ color: "#111", fontWeight: 700, textDecoration: "none" }}>
               Register using an Invite Code
             </Link>
           </div>
