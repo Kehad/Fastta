@@ -17,11 +17,11 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
   const supabase = createClient();
 
   // Filter orders into "Available" (no waiter assigned) and "My Tasks" (assigned to this waiter)
-  const availableOrders = orders.filter(o => o.waiter_id === null && o.order_status !== "completed");
-  const myOrders = orders.filter(o => o.waiter_id === waiterId && o.order_status !== "completed");
+  const availableOrders = orders.filter(o => o.staff_id === null && o.order_status !== "completed");
+  const myOrders = orders.filter(o => o.staff_id === waiterId && o.order_status !== "completed");
   
   // We can also see recently completed, but maybe not necessary for the main view.
-  const completedOrders = orders.filter(o => o.waiter_id === waiterId && o.order_status === "completed").slice(0, 5);
+  const completedOrders = orders.filter(o => o.staff_id === waiterId && o.order_status === "completed").slice(0, 5);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -31,7 +31,7 @@ export default function WaiterDashboardClient({ waiterId, waiterName, businessId
   const acceptOrder = async (orderId: string) => {
     setLoadingOrderId(orderId);
     await supabase.from("orders").update({
-      waiter_id: waiterId,
+      staff_id: waiterId,
       accepted_at: new Date().toISOString(),
       order_status: "processing", // Optionally move it to processing when accepted
     }).eq("id", orderId);

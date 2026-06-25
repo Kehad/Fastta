@@ -11,8 +11,8 @@ export default async function WaiterDashboardPage() {
   }
 
   const { data: waiter, error: waiterError } = await supabase
-    .from("waiters")
-    .select("business_id, name, id")
+    .from("staff")
+    .select("business_id, name, id, branch_id")
     .eq("id", user.id)
     .single();
 
@@ -48,6 +48,7 @@ export default async function WaiterDashboardPage() {
       waiterName={waiter.name} 
       businessId={waiter.business_id} 
       businessName={business?.name ?? "Business"} 
+      branchId={waiter.branch_id}
     />
   );
 }
