@@ -45,7 +45,7 @@ export default async function OrgBranchesPage() {
 
   // Fetch stats for each branch
   if (branches.length > 0) {
-    const statsPromises = branches.map(async (branch) => {
+    const statsPromises = branches.map(async (branch: any) => {
       const { count } = await supabase
         .from("orders")
         .select("*", { count: "exact", head: true })
