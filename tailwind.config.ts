@@ -4,21 +4,28 @@ const config: Config = {
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./user/**/*.{js,ts,jsx,tsx,mdx}",
+    "./manager/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
       colors: {
-        brand: {
-          50:  "#F3F0FF",
-          100: "#E5DEFF",
-          400: "#9B8AFB",
-          500: "#7B61FF",
-          600: "#6344F5",
-          700: "#4F32D6",
+        primary: {
+          50:  "#eff6ff",
+          100: "#dbeafe",
+          500: "#0084FF",
+          600: "#0077E6",
+          700: "#0066CC",
         },
-        surface: "#E8E8F0",
-        bubble: "#EBEBF5",
+        brand: {
+          blue: "#0084FF",
+          dark: "#121212",
+          gray: "#F3F4F6",
+          lightGray: "#F9FAFB",
+          border: "#E5E7EB",
+          green: "#00A86B",
+        },
       },
       borderRadius: {
         xl:  "12px",
