@@ -227,8 +227,8 @@ export default function OrderStatusPage(): React.ReactElement {
             </div>
           </div>
 
-          {/* Trigger Dancing Waiter Notification Demo */}
-          <div className="pt-3">
+          {/* Trigger Dancing Waiter Notification & Out-of-Stock Demo */}
+          <div className="pt-3 space-y-2">
             <button
               type="button"
               onClick={(): void => setIsWaiterModalOpen(true)}
@@ -236,6 +236,15 @@ export default function OrderStatusPage(): React.ReactElement {
             >
               <Bell className="w-3.5 h-3.5 text-blue-600 animate-bounce" />
               <span>Simulate Waiter Approaching Table Notification</span>
+            </button>
+            <button
+              type="button"
+              onClick={(): void => {
+                void router.goToOrderDeclined();
+              }}
+              className="w-full py-2 px-3 rounded-xl border border-dashed border-red-200 text-magenta bg-red-50/50 hover:bg-red-50 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            >
+              <span>Simulate Order Declined (Out of Stock)</span>
             </button>
           </div>
 

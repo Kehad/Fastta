@@ -1,19 +1,40 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { MenuItem, OrderType } from "@/user/types";
-import { restaurantInfo, categories, mockMenuItems } from "@/user/data/mockData";
-import { RestaurantHeader } from "@/user/components/RestaurantHeader";
-import { SearchBar } from "@/user/components/SearchBar";
-import { OrderTypeSelector } from "@/user/components/OrderTypeSelector";
-import { CategoryPills } from "@/user/components/CategoryPills";
-import { MenuItemCard } from "@/user/components/MenuItemCard";
+import {
+  restaurantInfo,
+  categories,
+  mockMenuItems,
+  plateCountOptions,
+} from "@/user/data/mockData";
+import {
+  RestaurantHeader,
+  SearchBar,
+  OrderTypeSelector,
+  CategoryPills,
+  MenuItemCard,
+  PlateTabs,
+} from "@/user/components";
 import { useOrder, OrderContextType } from "@/user/context/OrderContext";
 import { useOrderRouter, OrderRouter } from "@/user/hooks/useOrderRouter";
-import { ShoppingBag } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { Button, Select, Text } from "@/components";
 
 export default function MenuPage(): React.ReactElement {
   const router: OrderRouter = useOrderRouter();
-  const { orderType, setOrderType, itemCount, total, activeOrder }: OrderContextType = useOrder();
+  const {
+    orderType,
+    setOrderType,
+    plateCount,
+    setPlateCount,
+    activePlate,
+    setActivePlate,
+    addPlate,
+    hasConfirmedPlateCount,
+    setHasConfirmedPlateCount,
+    itemCount,
+    total,
+    activeOrder,
+  }: OrderContextType = useOrder();
 
   const [selectedCategory, setSelectedCategory] = useState<string>("Popular");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -48,19 +69,18 @@ export default function MenuPage(): React.ReactElement {
   };
 
   const handleSelectItem = (item: MenuItem): void => {
-    if (orderType === "dine-in") {
+    if (orderType === "dine-in" || orderType === "delivery") {
       void router.goToItem(item.id);
       return;
     }
 
-    // For non-dine-in modes, toggle selection so the dish can be selected and deselected
     setSelectedItemId((prev: string | null): string | null =>
       prev === item.id ? null : item.id
     );
   };
 
   const handleItemButtonClick = (item: MenuItem): void => {
-    if (orderType === "dine-in") {
+    if (orderType === "dine-in" || orderType === "delivery") {
       void router.goToItem(item.id);
       return;
     }
@@ -84,22 +104,76 @@ export default function MenuPage(): React.ReactElement {
     void router.goToCheckout();
   };
 
+  // Screen 1: Plate Count Selection Intro
+  if (!hasConfirmedPlateCount && !activeOrder) {
+    return (
+      <div className="flex-1 flex flex-col justify-center p-6 bg-surface">
+        <div className="w-full space-y-6">
+          {/* Restaurant Logo & Name */}
+          <div className="text-center space-y-1.5">
+            <div className="w-10 h-10 rounded-full bg-dark text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+              <UtensilsCrossed className="w-4 h-4" />
+            </div>
+            <Text as="h1" variant="h1" className="block">
+              {restaurantInfo.name}
+            </Text>
+            <Text as="p" variant="caption" tone="muted" className="block">
+              {restaurantInfo.subtitle}
+            </Text>
+          </div>
+
+          {/* Plate Count Dropdown */}
+          <div className="pt-4 space-y-4">
+            <Select
+              label="How many plates do you want to order?"
+              value={String(plateCount)}
+              options={plateCountOptions}
+              onChange={(val: string): void => setPlateCount(Number(val) || 1)}
+            />
+
+            <Button
+              size="lg"
+              fullWidth
+              onClick={(): void => setHasConfirmedPlateCount(true)}
+            >
+              Continue
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex-1 flex flex-col bg-white">
+    <div className="flex-1 flex flex-col bg-surface">
       {/* Content Area */}
       <div className="p-4 space-y-4 pb-28">
-        {/* Restaurant Header */}
-        <RestaurantHeader restaurant={restaurantInfo} />
-
-        {/* Search */}
-        <SearchBar
-          value={searchQuery}
-          onChange={(val: string): void => setSearchQuery(val)}
-          placeholder="Search Meals"
-        />
-
-        {/* Order Mode Tabs */}
-        <OrderTypeSelector value={orderType} onChange={handleOrderTypeChange} />
+        {/* Screen 2: Plate Tabs Header when placing a new order; Screen 9: RestaurantHeader when tracking */}
+        {activeOrder ? (
+          <>
+            <RestaurantHeader restaurant={restaurantInfo} />
+            <SearchBar
+              value={searchQuery}
+              onChange={(val: string): void => setSearchQuery(val)}
+              placeholder="Search Meals"
+            />
+            <OrderTypeSelector value={orderType} onChange={handleOrderTypeChange} />
+          </>
+        ) : (
+          <>
+            <PlateTabs
+              plateCount={plateCount}
+              activePlate={activePlate}
+              onSelectPlate={(p: number): void => setActivePlate(p)}
+              onAddPlate={addPlate}
+            />
+            <SearchBar
+              value={searchQuery}
+              onChange={(val: string): void => setSearchQuery(val)}
+              placeholder="Search Meals"
+            />
+          </>
+        )}
 
         {/* Category Pills */}
         <CategoryPills
@@ -110,14 +184,14 @@ export default function MenuPage(): React.ReactElement {
 
         {/* Section Heading & Count */}
         <div className="flex items-center justify-between pt-1">
-          <h2 className="text-base font-bold text-gray-900 tracking-tight">
+          <Text as="h2" variant="h2">
             {selectedCategory === "Popular"
               ? "Popular at the Feast"
               : selectedCategory}
-          </h2>
-          <span className="text-xs font-semibold text-[#0084FF]">
+          </Text>
+          <Text variant="label" tone="primary">
             {filteredItems.length} {filteredItems.length === 1 ? "item" : "items"}
-          </span>
+          </Text>
         </div>
 
         {/* Menu Items List */}
@@ -127,65 +201,64 @@ export default function MenuPage(): React.ReactElement {
               <MenuItemCard
                 key={item.id}
                 item={item}
-                isSelected={orderType !== "dine-in" && selectedItemId === item.id}
+                isSelected={
+                  orderType !== "dine-in" &&
+                  orderType !== "delivery" &&
+                  selectedItemId === item.id
+                }
                 onSelect={handleSelectItem}
                 onButtonClick={handleItemButtonClick}
               />
             ))
           ) : (
-            <div className="text-center py-12 text-gray-400 text-xs">
-              No meals found matching your search.
+            <div className="text-center py-12">
+              <Text variant="body" tone="muted">
+                No meals found matching your search.
+              </Text>
             </div>
           )}
         </div>
       </div>
 
       {/* Floating Bottom Bar */}
-      <div className="sticky bottom-0 inset-x-0 p-4 bg-white/95 backdrop-blur-md border-t border-gray-100 z-30 shadow-lg space-y-2">
-        {orderType !== "dine-in" && selectedItemId ? (
-          <Button
-            size="lg"
-            fullWidth
-            onClick={handleContinueToCustomize}
-            className="rounded-2xl shadow-md text-sm font-bold bg-[#0084FF] hover:bg-[#0077E6]"
-          >
-            Continue
-          </Button>
-        ) : activeOrder ? (
-          <button
-            type="button"
-            onClick={handleViewOrderStatus}
-            className="w-full py-3.5 px-4 rounded-2xl bg-[#E11D48] hover:bg-[#BE123C] text-white font-bold text-sm shadow-md shadow-pink-500/25 transition-all active:scale-[0.99] flex items-center justify-center cursor-pointer"
-          >
-            View Order Status
-          </button>
-        ) : itemCount > 0 ? (
-          <button
-            type="button"
-            onClick={handleGoToCheckout}
-            className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#0084FF] hover:bg-[#0077E6] text-white shadow-md shadow-blue-500/25 transition-all active:scale-[0.99] cursor-pointer"
-          >
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4" />
-              <span className="text-xs font-semibold">
-                {itemCount} {itemCount === 1 ? "item" : "items"}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-blue-100 font-normal">View Order</span>
-              <span className="text-sm font-bold">₦{total.toLocaleString()}</span>
-            </div>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleViewOrderStatus}
-            className="w-full py-3.5 px-4 rounded-2xl bg-[#E11D48] hover:bg-[#BE123C] text-white font-bold text-sm shadow-md shadow-pink-500/25 transition-all active:scale-[0.99] flex items-center justify-center cursor-pointer"
-          >
-            View Order Status
-          </button>
-        )}
-      </div>
+      {(selectedItemId || activeOrder || itemCount > 0) && (
+        <div className="sticky bottom-0 inset-x-0 p-4 bg-surface/95 backdrop-blur-md border-t border-brand-border/60 z-30 shadow-lg space-y-2">
+          {orderType !== "dine-in" &&
+          orderType !== "delivery" &&
+          selectedItemId ? (
+            <Button size="lg" fullWidth onClick={handleContinueToCustomize}>
+              Continue
+            </Button>
+          ) : activeOrder ? (
+            <Button
+              variant="magenta"
+              size="lg"
+              fullWidth
+              onClick={handleViewOrderStatus}
+              className="rounded-2xl"
+            >
+              View Order Status
+            </Button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleGoToCheckout}
+              className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-primary hover:bg-primary-hover text-white shadow-md shadow-primary/25 transition-all active:scale-[0.99] cursor-pointer font-sans"
+            >
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4" />
+                <span className="text-xs font-semibold">
+                  {itemCount} {itemCount === 1 ? "item" : "items"}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-blue-100 font-normal">View Order</span>
+                <span className="text-sm font-bold">₦{total.toLocaleString()}</span>
+              </div>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

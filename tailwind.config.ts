@@ -10,25 +10,45 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "sans-serif"],
+      },
       colors: {
         primary: {
-          50:  "#eff6ff",
+          DEFAULT: "var(--color-primary)",
+          hover: "var(--color-primary-hover)",
+          light: "var(--color-primary-light)",
+          50: "#eff6ff",
           100: "#dbeafe",
-          500: "#0084FF",
-          600: "#0077E6",
+          500: "var(--color-primary)",
+          600: "var(--color-primary-hover)",
           700: "#0066CC",
         },
+        magenta: {
+          DEFAULT: "var(--color-magenta)",
+          hover: "var(--color-magenta-hover)",
+        },
+        surface: {
+          DEFAULT: "var(--color-bg-surface)",
+          page: "var(--color-bg-page)",
+          muted: "var(--color-bg-muted)",
+        },
+        ink: {
+          DEFAULT: "var(--color-text-primary)",
+          secondary: "var(--color-text-secondary)",
+          muted: "var(--color-text-muted)",
+        },
         brand: {
-          blue: "#0084FF",
-          dark: "#121212",
-          gray: "#F3F4F6",
+          blue: "var(--color-primary)",
+          dark: "var(--color-dark)",
+          gray: "var(--color-bg-muted)",
           lightGray: "#F9FAFB",
-          border: "#E5E7EB",
-          green: "#00A86B",
+          border: "var(--color-border)",
+          green: "var(--color-success)",
         },
       },
       borderRadius: {
-        xl:  "12px",
+        xl: "12px",
         "2xl": "16px",
         "3xl": "20px",
       },

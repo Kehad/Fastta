@@ -2,6 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Brand & Action Colors */
+  --color-primary: #0084FF;
+  --color-primary-hover: #0077E6;
+  --color-primary-light: #EBF5FF;
+  --color-magenta: #E11D48;
+  --color-magenta-hover: #BE123C;
+  --color-success: #00A86B;
+  --color-success-light: #00E599;
+  --color-warning: #F59E0B;
+  --color-dark: #18181B;
+
+  /* Surfaces & Backgrounds */
+  --color-bg-page: #F3F4F6;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-muted: #F3F4F6;
+
+  /* Typography Colors */
+  --color-text-primary: #111827;
+  --color-text-secondary: #4B5563;
+  --color-text-muted: #9CA3AF;
+
+  /* Borders & Overlays */
+  --color-border: #E5E7EB;
+  --color-overlay: rgba(0, 0, 0, 0.65);
+
+  /* Typography Font Family (injected by next/font in _app.tsx, with fallback) */
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -9,9 +39,9 @@
 }
 
 body {
-  background-color: #F8F9FA;
-  color: #111827;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -21,7 +51,6 @@ body {
 }
 /* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
-

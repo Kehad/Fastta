@@ -1,4 +1,4 @@
-export type OrderType = "dine-in" | "take-away" | "pickup";
+export type OrderType = "dine-in" | "take-away" | "pickup" | "delivery";
 
 export interface ExtraItem {
   id: string;
@@ -68,9 +68,15 @@ export interface MenuItem {
   isSwallow?: boolean;
 }
 
+export interface DeliveryDetails {
+  landmark: string;
+  address: string;
+}
+
 export interface CartItem {
   menuItem: MenuItem;
   quantity: number;
+  plateIndex?: number;
   wrapsCount?: number;
   selectedSoup?: SoupItem;
   selectedProteins?: SelectedProtein[];
@@ -107,9 +113,12 @@ export interface ActiveOrder {
   orderType: OrderType;
   items: CartItem[];
   subtotal: number;
+  packagingFee?: number;
+  deliveryFee?: number;
   vat: number;
   total: number;
   statusText?: string;
+  deliveryDetails?: DeliveryDetails;
   paymentDetails: BankPaymentDetails;
 }
 

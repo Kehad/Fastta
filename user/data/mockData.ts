@@ -314,3 +314,29 @@ export const initialCurrentOrders: ActiveOrder[] = [
     },
   },
 ];
+
+export const plateCountOptions: { label: string; value: string }[] = [
+  { label: "1 Plate", value: "1" },
+  { label: "2 Plates", value: "2" },
+  { label: "3 Plates", value: "3" },
+  { label: "4 Plates", value: "4" },
+  { label: "5 Plates", value: "5" },
+];
+
+export const orderTypeDropdownOptions: { label: string; value: string }[] = [
+  { label: "Delivery", value: "delivery" },
+  { label: "Dine-in", value: "dine-in" },
+  { label: "Take-away", value: "take-away" },
+  { label: "Pick up", value: "pickup" },
+];
+
+export const landmarkOptions: { label: string; value: string }[] = [
+  { label: "Mayfair", value: "Mayfair" },
+  { label: "Mushin", value: "Mushin" },
+  { label: "Egbeda", value: "Egbeda" },
+  { label: "Ikeja", value: "Ikeja" },
+  { label: "Yaba", value: "Yaba" },
+  { label: "Surulere", value: "Surulere" },
+  { label: "Victoria Island", value: "Victoria Island" },
+  { label: "Lekki", value: "Lekki" },
+];

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useOrder, OrderContextType } from "@/user/context/OrderContext";
-import { Button } from "@/components/ui/Button";
+import { Button, Modal, Text } from "@/components";
 import { defaultBankDetails } from "@/user/data/mockData";
 import { Copy, Check } from "lucide-react";
 
@@ -29,76 +29,79 @@ export function PaymentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200 text-gray-900">
-        {/* Title */}
-        <h3 className="text-center font-bold text-sm text-gray-900 mb-5">
-          Make Payment to this Account
-        </h3>
+    <Modal isOpen={isOpen} onClose={onClose} variant="center">
+      {/* Title */}
+      <Text as="h3" variant="h3" weight="bold" className="block text-center mb-5">
+        Make Payment to this Account
+      </Text>
 
-        {/* Account Details Box */}
-        <div className="space-y-3 text-xs mb-6">
-          <div className="flex justify-between items-center text-gray-600">
-            <span>Amount</span>
-            <span className="font-bold text-gray-900">
-              ₦{displayAmount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
-            </span>
-          </div>
+      {/* Account Details Box */}
+      <div className="space-y-3 mb-6">
+        <div className="flex justify-between items-center">
+          <Text variant="body" tone="secondary">
+            Amount
+          </Text>
+          <Text variant="body" weight="bold">
+            ₦{displayAmount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+          </Text>
+        </div>
 
-          <div className="flex justify-between items-center text-gray-600">
-            <span>Bank Name</span>
-            <span className="font-semibold text-gray-900">
-              {defaultBankDetails.bankName}
-            </span>
-          </div>
+        <div className="flex justify-between items-center">
+          <Text variant="body" tone="secondary">
+            Bank Name
+          </Text>
+          <Text variant="body" weight="semibold">
+            {defaultBankDetails.bankName}
+          </Text>
+        </div>
 
-          <div className="flex justify-between items-center text-gray-600">
-            <span>Account number</span>
-            <div className="flex items-center gap-1.5 font-bold text-gray-900">
-              <span>{defaultBankDetails.accountNumber}</span>
-              <button
-                type="button"
-                onClick={handleCopyAccount}
-                className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
-                title="Copy account number"
-              >
-                {copied ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div className="flex justify-between items-center text-gray-600">
-            <span>Account name</span>
-            <span className="font-semibold text-gray-900">
-              {defaultBankDetails.accountName}
-            </span>
+        <div className="flex justify-between items-center">
+          <Text variant="body" tone="secondary">
+            Account number
+          </Text>
+          <div className="flex items-center gap-1.5">
+            <Text variant="body" weight="bold">
+              {defaultBankDetails.accountNumber}
+            </Text>
+            <button
+              type="button"
+              onClick={handleCopyAccount}
+              className="p-1 text-ink-muted hover:text-primary transition-colors cursor-pointer"
+              title="Copy account number"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-brand-green" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Buttons */}
-        <div className="space-y-2.5">
-          <Button
-            size="lg"
-            fullWidth
-            onClick={onPaymentConfirmed}
-            className="rounded-xl shadow-md text-sm font-bold bg-[#0084FF] hover:bg-[#0077E6]"
-          >
-            I&apos;ve made payment
-          </Button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-2 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            Go back
-          </button>
+        <div className="flex justify-between items-center">
+          <Text variant="body" tone="secondary">
+            Account name
+          </Text>
+          <Text variant="body" weight="semibold">
+            {defaultBankDetails.accountName}
+          </Text>
         </div>
       </div>
-    </div>
+
+      {/* Buttons */}
+      <div className="space-y-2.5">
+        <Button size="lg" fullWidth onClick={onPaymentConfirmed}>
+          I&apos;ve made payment
+        </Button>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full py-2 text-xs font-semibold text-ink-secondary hover:text-ink transition-colors cursor-pointer font-sans"
+        >
+          Go back
+        </button>
+      </div>
+    </Modal>
   );
 }

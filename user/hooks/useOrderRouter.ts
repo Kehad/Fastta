@@ -10,6 +10,7 @@ export interface OrderRouter extends NextRouter {
   goToCheckout: () => Promise<boolean>;
   goToOrderStatus: () => Promise<boolean>;
   goToCurrentOrders: () => Promise<boolean>;
+  goToOrderDeclined: () => Promise<boolean>;
   goBack: () => void;
 }
 
@@ -28,6 +29,7 @@ export function useOrderRouter(): OrderRouter {
   const goToCheckout = (): Promise<boolean> => router.push(ORDER_FLOW_ROUTES.CHECKOUT);
   const goToOrderStatus = (): Promise<boolean> => router.push(ORDER_FLOW_ROUTES.ORDER_STATUS);
   const goToCurrentOrders = (): Promise<boolean> => router.push(ORDER_FLOW_ROUTES.CURRENT_ORDERS);
+  const goToOrderDeclined = (): Promise<boolean> => router.push(ORDER_FLOW_ROUTES.ORDER_DECLINED);
 
   const goBack = (): void => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -47,6 +49,7 @@ export function useOrderRouter(): OrderRouter {
     goToCheckout,
     goToOrderStatus,
     goToCurrentOrders,
+    goToOrderDeclined,
     goBack,
   };
 }

@@ -2,6 +2,7 @@ export * from "./RestaurantHeader";
 export * from "./SearchBar";
 export * from "./OrderTypeSelector";
 export * from "./CategoryPills";
+export * from "./PlateTabs";
 export * from "./MenuItemCard";
 export * from "./DrinkCard";
 export * from "./SoupCard";

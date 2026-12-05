@@ -7,6 +7,7 @@ import {
   OrderStatusPage,
   CurrentOrdersPage,
   OrderSuccessPage,
+  OrderDeclinedPage,
 } from "@/user";
 import { ManagerDashboardPage } from "@/manager";
 
@@ -49,6 +50,10 @@ export default function CatchAllRoutePage(): React.ReactElement {
 
   if (first === "order-success") {
     return <OrderSuccessPage />;
+  }
+
+  if (first === "order-declined") {
+    return <OrderDeclinedPage />;
   }
 
   return <MenuPage />;
