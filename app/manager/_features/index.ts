@@ -1,6 +1,6 @@
-export { default as ManagerDashboardPage } from "./pages/index";
-export { default as ManagerOrdersPage } from "./pages/orders";
-export { default as ManagerMenuPage } from "./pages/menu";
+export { default as ManagerDashboardPage } from "./screens/index";
+export { default as ManagerOrdersPage } from "./screens/orders";
+export { default as ManagerMenuPage } from "./screens/menu";
 
 export { useManager } from "./context/ManagerContext";
 export * from "./types";

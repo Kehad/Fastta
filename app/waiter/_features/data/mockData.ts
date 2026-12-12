@@ -23,7 +23,8 @@ export const initialWaiterOrders: WaiterOrder[] = [
     total: 3709,
     createdAt: "2 mins ago",
     buyerNote: "Please serve the rice warm.",
-    customerAvatarUrl: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=100&q=80",
+    customerAvatarUrl:
+      "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=100&q=80",
   },
   {
     id: "waiter-order-2",
@@ -42,7 +43,8 @@ export const initialWaiterOrders: WaiterOrder[] = [
     total: 5268,
     createdAt: "8 mins ago",
     buyerNote: "Please call when the rider arrives.",
-    customerAvatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80",
+    customerAvatarUrl:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80",
   },
 ];
 
@@ -51,20 +53,67 @@ export const initialWaiterMenu: WaiterMenuCategory[] = [
     id: "rice-mains",
     title: "Rice & Mains",
     items: [
-      { id: "rm-1", name: "Classic Burger", controlType: "counter", quantity: 3, enabled: true },
-      { id: "rm-2", name: "White Rice and Stew", controlType: "none", enabled: false },
-      { id: "rm-3", name: "Yam", controlType: "stock", stock: "High", enabled: true },
-      { id: "rm-4", name: "Porridge", controlType: "stock", stock: "Low", enabled: true },
-      { id: "rm-5", name: "Jollof rice", controlType: "stock", stock: "High", enabled: true },
+      {
+        id: "rm-1",
+        name: "Classic Burger",
+        controlType: "counter",
+        quantity: 3,
+        enabled: true,
+      },
+      {
+        id: "rm-2",
+        name: "White Rice and Stew",
+        controlType: "none",
+        enabled: false,
+      },
+      {
+        id: "rm-3",
+        name: "Yam",
+        controlType: "stock",
+        stock: "High",
+        enabled: true,
+      },
+      {
+        id: "rm-4",
+        name: "Porridge",
+        controlType: "stock",
+        stock: "Low",
+        enabled: true,
+      },
+      {
+        id: "rm-5",
+        name: "Jollof rice",
+        controlType: "stock",
+        stock: "High",
+        enabled: true,
+      },
     ],
   },
   {
     id: "swallow",
     title: "Swallow",
     items: [
-      { id: "sw-1", name: "Amala", controlType: "counter", quantity: 3, enabled: true },
-      { id: "sw-2", name: "Okpa", controlType: "stock", stock: "High", enabled: true },
-      { id: "sw-3", name: "Eba", controlType: "stock", stock: "Low", enabled: true },
+      {
+        id: "sw-1",
+        name: "Amala",
+        controlType: "counter",
+        quantity: 3,
+        enabled: true,
+      },
+      {
+        id: "sw-2",
+        name: "Okpa",
+        controlType: "stock",
+        stock: "High",
+        enabled: true,
+      },
+      {
+        id: "sw-3",
+        name: "Eba",
+        controlType: "stock",
+        stock: "Low",
+        enabled: true,
+      },
       { id: "sw-4", name: "Pounded yam", controlType: "none", enabled: false },
     ],
   },
@@ -72,11 +121,41 @@ export const initialWaiterMenu: WaiterMenuCategory[] = [
     id: "soups",
     title: "Soups",
     items: [
-      { id: "sp-1", name: "Banga", controlType: "counter", quantity: 3, enabled: true },
-      { id: "sp-2", name: "Egusi", controlType: "stock", stock: "Low", enabled: true },
-      { id: "sp-3", name: "Gbegiri", controlType: "stock", stock: "High", enabled: true },
-      { id: "sp-4", name: "Ogbono", controlType: "stock", stock: "Low", enabled: true },
-      { id: "sp-5", name: "Efo riro", controlType: "stock", stock: "Low", enabled: true },
+      {
+        id: "sp-1",
+        name: "Banga",
+        controlType: "counter",
+        quantity: 3,
+        enabled: true,
+      },
+      {
+        id: "sp-2",
+        name: "Egusi",
+        controlType: "stock",
+        stock: "Low",
+        enabled: true,
+      },
+      {
+        id: "sp-3",
+        name: "Gbegiri",
+        controlType: "stock",
+        stock: "High",
+        enabled: true,
+      },
+      {
+        id: "sp-4",
+        name: "Ogbono",
+        controlType: "stock",
+        stock: "Low",
+        enabled: true,
+      },
+      {
+        id: "sp-5",
+        name: "Efo riro",
+        controlType: "stock",
+        stock: "Low",
+        enabled: true,
+      },
     ],
   },
   { id: "drinks", title: "Drinks", items: [] },
@@ -85,7 +164,11 @@ export const initialWaiterMenu: WaiterMenuCategory[] = [
   { id: "pastries", title: "Pastries", items: [] },
 ];
 
-export const initialWaiterRiders: string[] = ["AbdulBasit", "Musa Ibrahim", "David Okafor"];
+export const initialWaiterRiders: string[] = [
+  "AbdulBasit",
+  "Musa Ibrahim",
+  "David Okafor",
+];
 
 export const initialWaiterProfile: WaiterProfile = {
   firstName: "Waiter",

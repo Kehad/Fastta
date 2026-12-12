@@ -2,6 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import orderReducer from "./orderSlice";
 import managerReducer from "./managerSlice";
 import waiterReducer from "./waiterSlice";
+import riderReducer from "./riderSlice";
 
 export function makeStore() {
   return configureStore({
@@ -9,6 +10,7 @@ export function makeStore() {
       order: orderReducer,
       manager: managerReducer,
       waiter: waiterReducer,
+      rider: riderReducer,
     },
   });
 }

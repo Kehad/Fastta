@@ -26,16 +26,18 @@ export default function UpdateMenuPage() {
   };
 
   const toggleItemSwitch = (categoryId: string, itemId: string) => {
-    updateMenu(menuData.map((cat) =>
-      cat.id !== categoryId
-        ? cat
-        : {
-            ...cat,
-            items: cat.items.map((item) =>
-              item.id === itemId ? { ...item, enabled: !item.enabled } : item,
-            ),
-          },
-    ) as WaiterMenuCategory[]);
+    updateMenu(
+      menuData.map((cat) =>
+        cat.id !== categoryId
+          ? cat
+          : {
+              ...cat,
+              items: cat.items.map((item) =>
+                item.id === itemId ? { ...item, enabled: !item.enabled } : item,
+              ),
+            },
+      ) as WaiterMenuCategory[],
+    );
   };
 
   const updateQuantity = (
@@ -43,36 +45,40 @@ export default function UpdateMenuPage() {
     itemId: string,
     delta: number,
   ) => {
-    updateMenu(menuData.map((cat) =>
-      cat.id !== categoryId
-        ? cat
-        : {
-            ...cat,
-            items: cat.items.map((item) =>
-              item.id === itemId
-                ? {
-                    ...item,
-                    quantity: Math.max(0, (item.quantity ?? 0) + delta),
-                  }
-                : item,
-            ),
-          },
-    ) as WaiterMenuCategory[]);
+    updateMenu(
+      menuData.map((cat) =>
+        cat.id !== categoryId
+          ? cat
+          : {
+              ...cat,
+              items: cat.items.map((item) =>
+                item.id === itemId
+                  ? {
+                      ...item,
+                      quantity: Math.max(0, (item.quantity ?? 0) + delta),
+                    }
+                  : item,
+              ),
+            },
+      ) as WaiterMenuCategory[],
+    );
   };
 
   const toggleStockLevel = (categoryId: string, itemId: string) => {
-    updateMenu(menuData.map((cat) =>
-      cat.id !== categoryId
-        ? cat
-        : {
-            ...cat,
-            items: cat.items.map((item) =>
-              item.id === itemId
-                ? { ...item, stock: item.stock === "High" ? "Low" : "High" }
-                : item,
-            ),
-          },
-    ) as WaiterMenuCategory[]);
+    updateMenu(
+      menuData.map((cat) =>
+        cat.id !== categoryId
+          ? cat
+          : {
+              ...cat,
+              items: cat.items.map((item) =>
+                item.id === itemId
+                  ? { ...item, stock: item.stock === "High" ? "Low" : "High" }
+                  : item,
+              ),
+            },
+      ) as WaiterMenuCategory[],
+    );
   };
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -102,23 +108,25 @@ export default function UpdateMenuPage() {
 
       {/* Filter Pills */}
       <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto">
-        {["Popular", ...menuData.map((category) => category.title)].map((tag) => {
-          const isActive = selectedTag === tag;
-          return (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => setSelectedTag(tag)}
-              className={`h-8 rounded-full px-3 text-[11px] font-bold ${
-                isActive
-                  ? "bg-[#dceafa] text-primary"
-                  : "border border-brand-border/70 bg-surface text-ink-muted"
-              }`}
-            >
-              {tag}
-            </button>
-          );
-        })}
+        {["Popular", ...menuData.map((category) => category.title)].map(
+          (tag) => {
+            const isActive = selectedTag === tag;
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSelectedTag(tag)}
+                className={`h-8 rounded-full px-3 text-[11px] font-bold ${
+                  isActive
+                    ? "bg-[#dceafa] text-primary"
+                    : "border border-brand-border/70 bg-surface text-ink-muted"
+                }`}
+              >
+                {tag}
+              </button>
+            );
+          },
+        )}
       </div>
 
       {/* Accordion Categories */}

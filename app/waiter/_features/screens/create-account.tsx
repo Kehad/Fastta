@@ -27,7 +27,8 @@ export default function WaiterCreateAccountPage(): React.ReactElement {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const initials = `${form.firstName.charAt(0)}${form.lastName.charAt(0)}`.toUpperCase();
+    const initials =
+      `${form.firstName.charAt(0)}${form.lastName.charAt(0)}`.toUpperCase();
     updateProfile({
       firstName: form.firstName,
       lastName: form.lastName,

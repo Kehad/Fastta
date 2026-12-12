@@ -40,7 +40,9 @@ export default function ForwardRiderModal({
           className="h-11 w-full rounded-md border border-gray-200 bg-white px-3 text-[12px] text-gray-700 outline-none focus:border-primary"
         >
           {riders.map((rider) => (
-            <option key={rider} value={rider}>{rider}</option>
+            <option key={rider} value={rider}>
+              {rider}
+            </option>
           ))}
         </select>
       </label>

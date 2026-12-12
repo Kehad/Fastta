@@ -48,10 +48,7 @@ export function useWaiter(): WaiterContextType {
     unreadCount: notifications.filter(
       (notification: WaiterNotification): boolean => !notification.isRead,
     ).length,
-    updateOrderStatus: (
-      orderId: string,
-      status: WaiterOrderStatus,
-    ): void => {
+    updateOrderStatus: (orderId: string, status: WaiterOrderStatus): void => {
       dispatch(updateWaiterOrderStatus({ orderId, status }));
     },
     acceptOrder: (order: WaiterOrder): void => {
