@@ -33,6 +33,9 @@
       ],
       "@waiter/*": [
         "./app/waiter/_features/*"
+      ],
+      "@rider/*": [
+        "./app/rider/_features/*"
       ]
     }
   },

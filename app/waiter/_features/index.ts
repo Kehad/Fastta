@@ -1,5 +1,5 @@
-export { default as WaiterAssignedOrdersPage } from "./pages/orders";
-export { default as WaiterNotificationsPage } from "./pages/notifications";
+export { default as WaiterAssignedOrdersPage } from "./screens/orders";
+export { default as WaiterNotificationsPage } from "./screens/notifications";
 
 export { useWaiter } from "./context/WaiterContext";
 export * from "./types";

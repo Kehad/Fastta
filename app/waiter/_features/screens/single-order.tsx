@@ -62,7 +62,8 @@ export default function SingleOrderItem(): React.ReactElement {
   const [isForwardRiderOpen, setIsForwardRiderOpen] = useState(false);
   const [isRiderConfirmationOpen, setIsRiderConfirmationOpen] = useState(false);
   const [selectedRider, setSelectedRider] = useState(riders[0] ?? "");
-  const riderConfirmationCode = matchingOrder?.riderConfirmationCode ??
+  const riderConfirmationCode =
+    matchingOrder?.riderConfirmationCode ??
     (deliveryCode ? deliveryCode.slice(-4).padStart(4, "0") : "0000");
 
   const handleDecline = (): void => {
@@ -106,11 +107,13 @@ export default function SingleOrderItem(): React.ReactElement {
               <span>Order</span>
             </button>
 
-            {order.avatarUrl && <img
-              src={order.avatarUrl}
-              alt="Customer avatar"
-              className="w-10 h-10 rounded-full object-cover bg-rose-200"
-            />}
+            {order.avatarUrl && (
+              <img
+                src={order.avatarUrl}
+                alt="Customer avatar"
+                className="w-10 h-10 rounded-full object-cover bg-rose-200"
+              />
+            )}
           </header>
 
           {/* Table & Order Meta */}

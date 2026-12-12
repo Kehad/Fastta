@@ -36,8 +36,7 @@ const waiterSlice = createSlice({
   reducers: {
     upsertWaiterOrder(state, action: PayloadAction<WaiterOrder>) {
       const existingIndex = state.orders.findIndex(
-        (item: WaiterOrder): boolean =>
-          item.id === action.payload.id,
+        (item: WaiterOrder): boolean => item.id === action.payload.id,
       );
 
       if (existingIndex >= 0) {
