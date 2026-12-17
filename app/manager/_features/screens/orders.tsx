@@ -1,153 +1,106 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { useManager, ManagerContextType } from "@manager/context/ManagerContext";
-import {
-  ManagerOrder,
-  ManagerOrderStatus,
-} from "@manager/types";
+import React from "react";
+import { ChevronRight } from "lucide-react";
 
-type OrderFilter = "all" | ManagerOrderStatus;
-
-const FILTERS: { label: string; value: OrderFilter }[] = [
-  { label: "All", value: "all" },
-  { label: "Confirmed", value: "confirmed" },
-  { label: "Processing", value: "processing" },
-  { label: "Ready", value: "ready" },
-  { label: "Completed", value: "completed" },
-];
+interface OrdersRow {
+  order: string;
+  items: string;
+  type: "Dine-in" | "Delivery";
+  total: string;
+  status: "New" | "Accept Order" | "Processing" | "Ready" | "Completed";
+  waiter: string;
+  waiterName: string;
+  waiterTone: "blue" | "amber" | "green" | "purple";
+}
 
 export default function ManagerOrdersPage(): React.ReactElement {
-  const { orders, updateOrderStatus }: ManagerContextType = useManager();
-  const [filter, setFilter] = useState<OrderFilter>("all");
-  const [search, setSearch] = useState<string>("");
+  const rows: OrdersRow[] = [
+    { order: "FT - 1462", items: "Amala, Egusi, 2 chicken, 2 eggs and f...", type: "Dine-in", total: "₦6,600", status: "New", waiter: "A", waiterName: "Adaji", waiterTone: "blue" },
+    { order: "FT - 8212", items: "Jollof rice, Dodo Sauce & Fish", type: "Delivery", total: "₦7,200", status: "New", waiter: "O", waiterName: "Ose", waiterTone: "purple" },
+    { order: "FT - 8212", items: "Jollof rice, Dodo Sauce & Fish", type: "Delivery", total: "₦7,200", status: "Accept Order", waiter: "", waiterName: "", waiterTone: "blue" },
+    { order: "FT - 8218", items: "White Rice and Stew", type: "Dine-in", total: "₦4,500", status: "Processing", waiter: "E", waiterName: "Ed...", waiterTone: "amber" },
+    { order: "FT - 1312", items: "Chinese rice and Chicken, Fanta", type: "Dine-in", total: "₦5,800", status: "Ready", waiter: "A", waiterName: "Ayo", waiterTone: "blue" },
+    { order: "FT - 1990", items: "Eba, Egusi, Meat and Chivita", type: "Dine-in", total: "₦6,200", status: "Completed", waiter: "F", waiterName: "Femi", waiterTone: "green" },
+    { order: "FT - 1990", items: "Eba, Egusi, Meat and Chivita", type: "Dine-in", total: "₦6,200", status: "Completed", waiter: "F", waiterName: "Femi", waiterTone: "green" },
+    { order: "FT - 1990", items: "Eba, Egusi, Meat and Chivita", type: "Dine-in", total: "₦6,200", status: "Completed", waiter: "F", waiterName: "Femi", waiterTone: "green" },
+    { order: "FT - 1990", items: "Eba, Egusi, Meat and Chivita", type: "Dine-in", total: "₦6,200", status: "Completed", waiter: "F", waiterName: "Femi", waiterTone: "green" },
+    { order: "FT - 1990", items: "Eba, Egusi, Meat and Chivita", type: "Dine-in", total: "₦6,200", status: "Completed", waiter: "F", waiterName: "Femi", waiterTone: "green" },
+    { order: "FT - 1990", items: "Eba, Egusi, Meat and Chivita", type: "Dine-in", total: "₦6,200", status: "Completed", waiter: "F", waiterName: "Femi", waiterTone: "green" },
+    { order: "FT - 1990", items: "Eba, Egusi, Meat and Chivita", type: "Dine-in", total: "₦6,200", status: "Completed", waiter: "F", waiterName: "Femi", waiterTone: "green" },
+  ];
 
-  const visibleOrders: ManagerOrder[] = useMemo((): ManagerOrder[] => {
-    const query: string = search.trim().toLowerCase();
-    return orders.filter((order: ManagerOrder): boolean => {
-      const matchesFilter: boolean =
-        filter === "all" || order.status === filter;
-      const matchesSearch: boolean =
-        query === "" ||
-        order.deliveryCode.toLowerCase().includes(query) ||
-        order.id.toLowerCase().includes(query) ||
-        (order.tableNumber?.toLowerCase().includes(query) ?? false);
-      return matchesFilter && matchesSearch;
-    });
-  }, [filter, orders, search]);
+  const statusClass = (status: OrdersRow["status"]): string => {
+    if (status === "Accept Order") return "bg-[#0084FF] text-white";
+    if (status === "Processing") return "bg-[#FFF4DE] text-[#C58A20]";
+    if (status === "Ready") return "bg-[#E9F7EF] text-[#169B61]";
+    if (status === "Completed") return "bg-[#169B61] text-white";
+    return "bg-[#EBF5FF] text-[#0084FF]";
+  };
+
+  const waiterClass = (tone: OrdersRow["waiterTone"]): string => {
+    if (tone === "amber") return "bg-[#FFF0CF] text-[#A66D12]";
+    if (tone === "green") return "bg-[#DDF4E8] text-[#16855C]";
+    if (tone === "purple") return "bg-[#EFEAFB] text-[#7256B7]";
+    return "bg-[#DDEBFB] text-[#0084FF]";
+  };
 
   return (
-      <div className="space-y-5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">Incoming orders</h2>
-            <p className="text-xs text-gray-500 mt-1">
-              {visibleOrders.length} order{visibleOrders.length === 1 ? "" : "s"}
-            </p>
-          </div>
-          <input
-            type="search"
-            value={search}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
-              setSearch(event.target.value)
-            }
-            placeholder="Search code or table..."
-            className="h-10 w-full md:w-72 rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#0084FF]"
-          />
-        </div>
-
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          {FILTERS.map(
-            (item: { label: string; value: OrderFilter }): React.ReactElement => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={(): void => setFilter(item.value)}
-                className={`whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                  filter === item.value
-                    ? "bg-[#0084FF] text-white"
-                    : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                {item.label}
-              </button>
-            ),
-          )}
-        </div>
-
-        {visibleOrders.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
-            <p className="text-sm font-semibold text-gray-900">No orders found</p>
-            <p className="mt-1 text-xs text-gray-500">
-              Try a different search or status filter.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {visibleOrders.map(
-              (order: ManagerOrder): React.ReactElement => (
-                <article
-                  key={order.id}
-                  className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-lg font-black text-[#0084FF]">
-                        #{order.deliveryCode}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {order.tableNumber || order.orderType} · {order.createdAt}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold capitalize text-amber-700">
-                      {order.status}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 space-y-2 border-y border-gray-100 py-3">
-                    {order.items.map(
-                      (item, index): React.ReactElement => (
-                        <div
-                          key={`${item.name}-${index}`}
-                          className="flex items-center justify-between gap-3 text-xs"
-                        >
-                          <span className="text-gray-700">
-                            {item.quantity}x {item.name}
-                          </span>
-                          <span className="font-semibold text-gray-900">
-                            ₦{(item.price * item.quantity).toLocaleString()}
-                          </span>
-                        </div>
-                      ),
-                    )}
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between gap-3">
-                    <p className="text-sm font-bold text-gray-900">
-                      ₦{order.total.toLocaleString()}
-                    </p>
-                    <select
-                      value={order.status}
-                      onChange={(event: React.ChangeEvent<HTMLSelectElement>): void =>
-                        updateOrderStatus(
-                          order.id,
-                          event.target.value as ManagerOrderStatus,
-                        )
-                      }
-                      className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold text-gray-700 outline-none focus:border-[#0084FF]"
-                      aria-label={`Update status for order ${order.deliveryCode}`}
-                    >
-                      <option value="confirmed">Confirmed</option>
-                      <option value="processing">Processing</option>
-                      <option value="ready">Ready</option>
-                      <option value="completed">Completed</option>
-                    </select>
-                  </div>
-                </article>
-              ),
-            )}
-          </div>
-        )}
+    <section className="overflow-hidden rounded-lg border border-[#EDF0F4] bg-white">
+      <div className="flex h-[50px] items-center px-4">
+        <h1 className="text-[11px] font-extrabold text-[#344054]">Live orders (14)</h1>
       </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left">
+          <thead className="bg-[#FAFBFC] text-[9px] font-bold text-[#98A2B3]">
+            <tr>
+              <th className="h-9 px-4">Order</th>
+              <th>Items</th>
+              <th>Type</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Waiter</th>
+              <th className="w-7"></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F0F2F5]">
+            {rows.map((row: OrdersRow, index: number): React.ReactElement => (
+              <tr key={`${row.order}-${index}`} className="h-[54px] text-[9px] text-[#667085]">
+                <td className="px-4">
+                  <p className="font-black text-[#344054]">{row.order}</p>
+                  <p className="mt-1 text-[8px] text-[#98A2B3]">{index === 0 ? "10 min ago" : "2 min ago"}</p>
+                </td>
+                <td className="max-w-[220px] truncate pr-3 font-medium">{row.items}</td>
+                <td>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F2F4F7] px-2 py-1">
+                    <span className="h-2 w-2 rounded-sm border border-[#98A2B3]" />
+                    {row.type}
+                  </span>
+                </td>
+                <td className="font-black text-[#344054]">{row.total}</td>
+                <td>
+                  <span className={`inline-flex min-h-6 items-center rounded-md px-2 font-bold ${statusClass(row.status)}`}>
+                    {row.status}
+                  </span>
+                </td>
+                <td>
+                  {row.waiter ? (
+                    <div className="flex items-center gap-1">
+                      <span className={`grid h-5 w-5 place-items-center rounded-full text-[8px] font-bold ${waiterClass(row.waiterTone)}`}>{row.waiter}</span>
+                      <span>{row.waiterName}</span>
+                    </div>
+                  ) : null}
+                </td>
+                <td><ChevronRight className="h-3 w-3 text-[#98A2B3]" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex h-10 items-center justify-between border-t border-[#F0F2F5] px-4 text-[8px] text-[#98A2B3]">
+        <span>Page 1 of 12</span>
+        <div className="flex items-center gap-4"><span>‹</span><span>›</span></div>
+      </div>
+    </section>
   );
 }

@@ -8,6 +8,11 @@ export interface ManagerRouter {
   goToOrders: () => Promise<boolean>;
   goToMenu: () => Promise<boolean>;
   goToTables: () => Promise<boolean>;
+  goToQrCode: () => Promise<boolean>;
+  goToStaff: () => Promise<boolean>;
+  goToSales: () => Promise<boolean>;
+  goToSettings: () => Promise<boolean>;
+  goToProfile: () => Promise<boolean>;
   goBack: () => void;
 }
 
@@ -26,6 +31,11 @@ export function useManagerRouter(): ManagerRouter {
   const goToOrders = (): Promise<boolean> => goTo(MANAGER_ROUTES.ORDERS);
   const goToMenu = (): Promise<boolean> => goTo(MANAGER_ROUTES.MENU);
   const goToTables = (): Promise<boolean> => goTo(MANAGER_ROUTES.TABLES);
+  const goToQrCode = (): Promise<boolean> => goTo(MANAGER_ROUTES.QR_CODE);
+  const goToStaff = (): Promise<boolean> => goTo(MANAGER_ROUTES.STAFF);
+  const goToSales = (): Promise<boolean> => goTo(MANAGER_ROUTES.SALES);
+  const goToSettings = (): Promise<boolean> => goTo(MANAGER_ROUTES.SETTINGS);
+  const goToProfile = (): Promise<boolean> => goTo(MANAGER_ROUTES.PROFILE);
 
   const goBack = (): void => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -42,6 +52,11 @@ export function useManagerRouter(): ManagerRouter {
     goToOrders,
     goToMenu,
     goToTables,
+    goToQrCode,
+    goToStaff,
+    goToSales,
+    goToSettings,
+    goToProfile,
     goBack,
   };
 }
