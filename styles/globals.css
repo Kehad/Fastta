@@ -4,32 +4,34 @@
 
 :root {
   /* Brand & Action Colors */
-  --color-primary: #0084FF;
-  --color-primary-hover: #0077E6;
-  --color-primary-light: #EBF5FF;
-  --color-magenta: #E11D48;
-  --color-magenta-hover: #BE123C;
-  --color-success: #00A86B;
-  --color-success-light: #00E599;
-  --color-warning: #F59E0B;
-  --color-dark: #18181B;
+  --color-primary: #0084ff;
+  --color-primary-hover: #0077e6;
+  --color-primary-light: #ebf5ff;
+  --color-magenta: #e11d48;
+  --color-magenta-hover: #be123c;
+  --color-success: #00a86b;
+  --color-success-light: #00e599;
+  --color-warning: #f59e0b;
+  --color-dark: #18181b;
 
   /* Surfaces & Backgrounds */
-  --color-bg-page: #F3F4F6;
-  --color-bg-surface: #FFFFFF;
-  --color-bg-muted: #F3F4F6;
+  --color-bg-page: #f3f4f6;
+  --color-bg-surface: #ffffff;
+  --color-bg-muted: #f3f4f6;
 
   /* Typography Colors */
   --color-text-primary: #111827;
-  --color-text-secondary: #4B5563;
-  --color-text-muted: #9CA3AF;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #9ca3af;
 
   /* Borders & Overlays */
-  --color-border: #E5E7EB;
+  --color-border: #e5e7eb;
   --color-overlay: rgba(0, 0, 0, 0.65);
 
   /* Typography Font Family (injected by next/font in _app.tsx, with fallback) */
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans:
+    "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
 }
 
 * {
@@ -49,6 +51,109 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+@keyframes rider-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rider-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rider-confirm-enter {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rider-route-draw {
+  from {
+    stroke-dashoffset: 520;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rider-marker-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 89, 0, 0.28);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 8px rgba(255, 89, 0, 0);
+  }
+}
+
+.rider-fade-up {
+  animation: rider-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rider-sheet-enter {
+  animation: rider-sheet-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rider-confirm-enter {
+  animation: rider-confirm-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rider-route-line {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 520;
+  animation: rider-route-draw 1.25s cubic-bezier(0.22, 1, 0.36, 1) 180ms
+    forwards;
+}
+
+.rider-marker-pulse {
+  animation: rider-marker-pulse 2.2s ease-in-out infinite;
+}
+
+.rider-press {
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.rider-press:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rider-fade-up,
+  .rider-sheet-enter,
+  .rider-confirm-enter,
+  .rider-route-line,
+  .rider-marker-pulse {
+    animation: none;
+  }
+
+  .rider-press,
+  .rider-press:active {
+    transition: none;
+  }
+}
+
 /* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
   -ms-overflow-style: none;

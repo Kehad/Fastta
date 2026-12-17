@@ -69,7 +69,7 @@ export default function RiderJobFlowPage(): React.ReactElement {
 
   if (stage === "confirm") {
     return (
-      <div className="flex min-h-dvh flex-col bg-white">
+      <div className="rider-confirm-enter flex min-h-dvh flex-col bg-white">
         <header className="flex h-14 items-center border-b border-[#f0f1f3] px-3">
           <button
             type="button"
@@ -198,6 +198,7 @@ export default function RiderJobFlowPage(): React.ReactElement {
             fill="none"
           />
           <polyline
+            className="rider-route-line"
             points="118,52 152,66 138,80 264,158 122,262 178,342 156,455"
             stroke="#ff5900"
             strokeWidth="6"
@@ -208,13 +209,16 @@ export default function RiderJobFlowPage(): React.ReactElement {
           <circle cx="152" cy="66" r="6" fill="#ff5900" />
         </svg>
 
-        <div className="absolute left-[26%] top-[7%] flex h-10 w-10 items-center justify-center rounded-full border-[5px] border-[#ff5900] bg-white shadow-sm">
+        <div className="rider-marker-pulse absolute left-[26%] top-[7%] flex h-10 w-10 items-center justify-center rounded-full border-[5px] border-[#ff5900] bg-white shadow-sm">
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5900]" />
         </div>
       </div>
 
       {/* Bottom Sheet Container */}
-      <section className="relative z-10 mt-auto rounded-t-3xl bg-white px-5 pb-6 pt-5 shadow-[0_-6px_24px_rgba(16,24,40,0.08)]">
+      <section
+        key={stage}
+        className="rider-sheet-enter relative z-10 mt-auto rounded-t-3xl bg-white px-5 pb-6 pt-5 shadow-[0_-6px_24px_rgba(16,24,40,0.08)]"
+      >
         {stage === "request" && (
           <DeliveryRequestSheet
             reference={reference}

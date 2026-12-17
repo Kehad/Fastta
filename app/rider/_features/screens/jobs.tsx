@@ -20,9 +20,8 @@ export default function RiderJobsPage(): React.ReactElement {
   );
 
   return (
-    <div className="min-h-full bg-white px-4 pb-6 pt-4">
+    <div className="rider-fade-up min-h-full bg-white px-4 pb-6 pt-4">
       {/* Header */}
-     
 
       <Header query={query} setQuery={setQuery} />
 
@@ -75,10 +74,11 @@ export default function RiderJobsPage(): React.ReactElement {
 
       {/* Order Cards */}
       <div className="mt-4 space-y-3.5">
-        {availableJobs.map((job: RiderJob) => (
+        {availableJobs.map((job: RiderJob, index: number) => (
           <article
             key={job.id}
-            className="rounded-2xl border border-[#eaecf0] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]"
+            className="rider-fade-up rounded-2xl border border-[#eaecf0] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.03)]"
+            style={{ animationDelay: `${100 + index * 90}ms` }}
           >
             {/* Card Header */}
             <div className="flex items-center justify-between">
@@ -109,8 +109,8 @@ export default function RiderJobsPage(): React.ReactElement {
                     Kitchen
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#475467]">
-                    Lekki Phase 1 <span className="mx-0.5 text-[#98a2b3]">·</span>{" "}
-                    1.2km away
+                    Lekki Phase 1{" "}
+                    <span className="mx-0.5 text-[#98a2b3]">·</span> 1.2km away
                   </p>
                 </div>
               </div>
@@ -162,7 +162,7 @@ export default function RiderJobsPage(): React.ReactElement {
                   dispatch(acceptRiderJob(job.id));
                   router.push(`/rider/jobs/${encodeURIComponent(job.id)}`);
                 }}
-                className="h-10 flex-1 rounded-lg bg-[#0d8bf2] text-[13px] font-semibold text-white transition-colors hover:bg-[#0b7ad6]"
+                className="rider-press h-10 flex-1 rounded-lg bg-[#0d8bf2] text-[13px] font-semibold text-white transition-colors hover:bg-[#0b7ad6]"
               >
                 Accept delivery
               </button>

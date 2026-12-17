@@ -52,10 +52,10 @@ export default function RiderLayout({
                   type="button"
                   onClick={() => void item.onClick()}
                   aria-current={item.active ? "page" : undefined}
-                  className={`flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-semibold ${item.active ? "text-primary" : "text-ink-muted"}`}
+                  className={`rider-press flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-semibold transition-colors duration-200 ${item.active ? "text-primary" : "text-ink-muted"}`}
                 >
                   <span
-                    className={`flex h-7 w-10 items-center justify-center rounded-full ${item.active ? "bg-primary-light" : ""}`}
+                    className={`flex h-7 w-10 items-center justify-center rounded-full transition-all duration-300 ${item.active ? "scale-105 bg-primary-light" : ""}`}
                   >
                     <Icon className="h-5 w-5" />
                   </span>
