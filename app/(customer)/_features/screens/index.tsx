@@ -4,8 +4,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { MenuItem, OrderType } from "@customer/types";
 import {
   restaurantInfo,
-  categories,
-  mockMenuItems,
+
   plateCountOptions,
 } from "@customer/data/mockData";
 import {
@@ -21,7 +20,12 @@ import { useOrderRouter, OrderRouter } from "@customer/hooks/useOrderRouter";
 import { ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { Button, Select, Text } from "@/components";
 
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { isAvailable } from "@/store/managerSlice";
 export default function MenuPage(): React.ReactElement {
+  const catalog = useSelector((state:RootState)=>state.manager.catalog);
+  const categories = ["Popular",...catalog.categories.filter(c=>c.available).map(c=>c.name)];
   const router: OrderRouter = useOrderRouter();
   const {
     orderType,
@@ -52,7 +56,8 @@ export default function MenuPage(): React.ReactElement {
   }, [router.queryOrderType, setOrderType]);
 
   const filteredItems: MenuItem[] = useMemo((): MenuItem[] => {
-    return mockMenuItems.filter((item: MenuItem): boolean => {
+    return catalog.items.filter(item => {
+      if (!isAvailable(item,catalog)) return false;
       const matchesCategory: boolean =
         selectedCategory === "Popular"
           ? Boolean(item.isPopular)
@@ -65,7 +70,7 @@ export default function MenuPage(): React.ReactElement {
 
       return matchesCategory && matchesSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery,catalog]);
 
   const handleOrderTypeChange = (nextType: OrderType): void => {
     setOrderType(nextType);

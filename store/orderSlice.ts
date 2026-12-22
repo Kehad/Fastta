@@ -1,4 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { updateOrderStatus, setManagerOrders } from "./managerSlice";
+import { createActiveOrder } from "./checkout";
+export { createActiveOrder };
 import {
   ActiveOrder,
   CartItem,
@@ -56,6 +59,32 @@ const orderSlice = createSlice({
   // Identifies this slice and prefixes the generated Redux action types.
   name: "order",
   initialState,
+  extraReducers(builder) {
+    builder.addCase(updateOrderStatus, (state, { payload }) => {
+      const current = state.currentOrders.find(
+        (order) => order.orderId === payload.orderId,
+      );
+      if (current) current.step = payload.status;
+      if (state.activeOrder?.orderId === payload.orderId)
+        state.activeOrder.step = payload.status;
+    });
+    builder.addCase(setManagerOrders, (state, { payload }) => {
+      for (const order of [...state.currentOrders, state.activeOrder]) {
+        if (!order) continue;
+        const match = payload.find((row) => row.id === order.orderId);
+        if (match) order.step = match.status;
+      }
+    });
+    builder.addCase(createActiveOrder, (state, { payload: order }) => {
+      state.activeOrder = order;
+      state.currentOrders = [
+        order,
+        ...state.currentOrders.filter(
+          (current) => current.deliveryCode !== order.deliveryCode,
+        ),
+      ];
+    });
+  },
   reducers: {
     // Updates the selected order type from the supplied action payload.
     setOrderType(state, action: PayloadAction<OrderType>) {
@@ -98,19 +127,6 @@ const orderSlice = createSlice({
     // Clears every item from the cart.
     clearCart(state) {
       state.cart = [];
-    },
-    // Sets a new active order and adds or replaces it at the start of currentOrders.
-    createActiveOrder(state, action: PayloadAction<ActiveOrder>) {
-      // The payload is the complete order that should become active.
-      const newOrder: ActiveOrder = action.payload;
-      state.activeOrder = newOrder;
-      state.currentOrders = [
-        newOrder,
-        ...state.currentOrders.filter(
-          (order: ActiveOrder): boolean =>
-            order.deliveryCode !== newOrder.deliveryCode,
-        ),
-      ];
     },
     // Updates the active order's progress step and opens the waiter modal when ready.
     updateOrderStep(state, action: PayloadAction<OrderProgressStep>) {
@@ -171,7 +187,6 @@ export const {
   clearCart,
   clearCurrentOrders,
   clearOrderForMenu,
-  createActiveOrder,
   removeCurrentOrder,
   removeFromCart,
   setActivePlate,

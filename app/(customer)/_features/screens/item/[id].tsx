@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import {
-  mockMenuItems,
   mockDrinks,
   mockSoups,
   mockProteins,
@@ -44,7 +43,11 @@ import {
 } from "@customer/components";
 import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { isAvailable } from "@/store/managerSlice";
 export default function ItemDetailPage(): React.ReactElement {
+  const catalog = useSelector((state:RootState)=>state.manager.catalog);
   const router: OrderRouter = useOrderRouter();
   const params = useParams<{ id: string }>();
   const id: string | undefined = params?.id;
@@ -63,8 +66,8 @@ export default function ItemDetailPage(): React.ReactElement {
     clearOrderForMenu,
   }: OrderContextType = useOrder();
 
-  const item: MenuItem | undefined = mockMenuItems.find(
-    (menuItem: MenuItem): boolean => menuItem.id === id,
+  const item: MenuItem | undefined = catalog.items.find(
+    menuItem => menuItem.id === id && isAvailable(menuItem,catalog),
   );
 
   const isSwallowItem: boolean = Boolean(
