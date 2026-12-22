@@ -28,10 +28,7 @@
   --color-border: #e5e7eb;
   --color-overlay: rgba(0, 0, 0, 0.65);
 
-  /* Typography Font Family (injected by next/font in _app.tsx, with fallback) */
-  --font-sans:
-    "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    sans-serif;
+  --font-sans: var(--font-inter, Inter), system-ui, sans-serif;
 }
 
 * {
