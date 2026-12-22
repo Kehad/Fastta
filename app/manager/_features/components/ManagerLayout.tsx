@@ -1,23 +1,28 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useManagerRouter, ManagerRouter } from "@manager/hooks/useManagerRouter";
 import {
   LayoutDashboard,
   ClipboardList,
   UtensilsCrossed,
-  Grid2X2,
   QrCode,
   Search,
   Bell,
   Settings,
-  CircleHelp,
-  LogOut,
+  Headphones,
+  Gem,
   ChartNoAxesCombined,
   Users,
+  ChevronDown,
 } from "lucide-react";
+import CustomerSupportModal from "./modals/CustomerSupport";
 
-export interface ManagerLayoutProps { children: React.ReactNode }
+export interface ManagerLayoutProps {
+  children: React.ReactNode;
+}
+
+export const ManagerSearch = React.createContext("");
 
 interface NavItem {
   label: string;
@@ -28,117 +33,244 @@ interface NavItem {
 
 export function ManagerLayout({ children }: ManagerLayoutProps): React.ReactElement {
   const router: ManagerRouter = useManagerRouter();
-  const title: string = router.pathname === router.routes.ORDERS
-    ? "Orders"
-    : router.pathname === router.routes.MENU
-      ? "Menu Management"
-      : router.pathname === router.routes.TABLES
-        ? "Tables"
-        : router.pathname === router.routes.QR_CODE
-          ? "QR Code Management"
-          : router.pathname === router.routes.STAFF
-            ? "Staff Management"
-            : router.pathname === router.routes.SALES
-              ? "Sales & Revenue"
-              : router.pathname === router.routes.SETTINGS
-                ? "Settings"
-                : router.pathname === router.routes.PROFILE
-                  ? "Profile"
-                  : "Overview";
+  const [search,setSearch] = React.useState("");
+  React.useEffect(()=>setSearch(""),[router.pathname]);
+  const searchable = [router.routes.MENU,router.routes.ORDERS,router.routes.DASHBOARD].some(path=>path===router.pathname);
+  const [supportModal, setSupportModal] = useState(false);
+
+  const handleSupportModal = (): void => {
+    setSupportModal((prev: any) => !prev);
+  }
+
+  const headerMeta: Record<string, { title: string; subtitle: string }> = {
+    [router.routes.ORDERS]: {
+      title: "Orders",
+      subtitle: "Track and manage incoming customer orders",
+    },
+    [router.routes.MENU]: {
+      title: "Menu Management",
+      subtitle: "Create, update, and organize your restaurant menu",
+    },
+    [router.routes.TABLES]: {
+      title: "Tables",
+      subtitle: "Manage restaurant seating and table availability",
+    },
+    [router.routes.QR_CODE]: {
+      title: "QR code management",
+      subtitle: "Generate restaurant QR code and table-specific QR codes for instant ordering",
+    },
+    [router.routes.STAFF]: {
+      title: "Staff Management",
+      subtitle: "Manage team members, roles, and access permissions",
+    },
+    [router.routes.SALES]: {
+      title: "Sales & Revenue",
+      subtitle: "Monitor revenue performance and transaction analytics",
+    },
+    [router.routes.SETTINGS]: {
+      title: "Settings",
+      subtitle: "Configure your store profile and ordering preferences",
+    },
+    [router.routes.PROFILE]: {
+      title: "Profile",
+      subtitle: "Manage your personal account details",
+    },
+  };
+
+  const currentHeader = headerMeta[router.pathname] ?? {
+    title: "Overview",
+    subtitle: "Monitor your store activity and daily performance",
+  };
 
   const navItems: NavItem[] = [
-    { label: "Overview", path: router.routes.DASHBOARD, icon: <LayoutDashboard className="h-4 w-4" />, onClick: () => void router.goToDashboard() },
-    { label: "Orders", path: router.routes.ORDERS, icon: <ClipboardList className="h-4 w-4" />, onClick: () => void router.goToOrders() },
-    { label: "Menu", path: router.routes.MENU, icon: <UtensilsCrossed className="h-4 w-4" />, onClick: () => void router.goToMenu() },
+    {
+      label: "Overview",
+      path: router.routes.DASHBOARD,
+      icon: <LayoutDashboard className="h-4 w-4" />,
+      onClick: () => void router.goToDashboard(),
+    },
+    {
+      label: "Orders",
+      path: router.routes.ORDERS,
+      icon: <ClipboardList className="h-4 w-4" />,
+      onClick: () => void router.goToOrders(),
+    },
+    {
+      label: "Menu",
+      path: router.routes.MENU,
+      icon: <UtensilsCrossed className="h-4 w-4" />,
+      onClick: () => void router.goToMenu(),
+    },
+    {
+      label: "QR Code",
+      path: router.routes.QR_CODE,
+      icon: <QrCode className="h-4 w-4" />,
+      onClick: () => void router.goToQrCode(),
+    },
+    {
+      label: "Sales & Revenue",
+      path: router.routes.SALES,
+      icon: <ChartNoAxesCombined className="h-4 w-4" />,
+      onClick: () => void router.goToSales(),
+    },
+    {
+      label: "Staff",
+      path: router.routes.STAFF,
+      icon: <Users className="h-4 w-4" />,
+      onClick: () => void router.goToStaff(),
+    },
+    {
+      label: "Settings",
+      path: router.routes.SETTINGS,
+      icon: <Settings className="h-4 w-4" />,
+      onClick: () => void router.goToSettings(),
+    },
   ];
 
+  const mobileNavItems = navItems.slice(0, 3);
+
   return (
-    <div className="min-h-screen bg-[#F7F9FC] flex">
-      <aside className="hidden md:flex w-[168px] shrink-0 flex-col border-r border-[#E8EDF4] bg-white">
-        <div className="h-[68px] flex items-center px-5">
-          <div className="flex items-center gap-2">
-            <div className="grid h-7 w-7 grid-cols-2 gap-[2px] rotate-45">
-              <span className="rounded-[2px] bg-[#0084FF]" />
-              <span className="rounded-[2px] bg-[#0084FF]" />
-              <span className="rounded-[2px] bg-[#0084FF]" />
-              <span className="rounded-[2px] bg-[#0084FF]" />
-            </div>
-            <div>
-              <div className="text-[16px] font-black leading-none text-[#202A3A]">yeast</div>
-              <div className="mt-1 text-[8px] font-semibold text-[#9AA4B2]">THE FEAST RESTAURANT</div>
-            </div>
+    <div className="flex min-h-screen bg-[#FFFFFF] pt-5 ">
+      {/* Sidebar */}
+      <aside className="hidden w-[250px] shrink-0 flex-col bg-white px-4 py-5 md:flex">
+        {/* Brand Logo */}
+        <div className="flex items-center gap-2 px-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0B84F3] text-white">
+            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current">
+              <path d="M16 4h3v2h-2v12h-2V6a2 2 0 0 1 1-2zm-5 3h3v2h-2v9h-2V9a2 2 0 0 1 1-2zm-5 3h3v2H7v6H5v-6a2 2 0 0 1 1-2z" />
+            </svg>
           </div>
+          <span className="text-[20px] font-black tracking-tight text-[#1D2939]">
+            fastta
+          </span>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-3">
-          {navItems.map((item: NavItem): React.ReactElement => {
-            const isActive = router.pathname === item.path;
-            return (
-              <button
-                key={item.path}
-                type="button"
-                onClick={item.onClick}
-                className={`w-full flex h-9 items-center gap-2.5 rounded-md px-3 text-[11px] font-bold transition-colors ${
-                  isActive ? "bg-[#0084FF] text-white" : "text-[#667085] hover:bg-[#F4F7FB]"
-                }`}
-              >
-                {item.icon}<span>{item.label}</span>
-              </button>
-            );
-          })}
-          <div className="pt-5">
-            <p className="px-3 pb-2 text-[9px] font-bold uppercase text-[#A5ADBA]">Sales &amp; Reports</p>
-            {(
-              [
-                ["QR Code", <QrCode key="qr" className="h-4 w-4" />],
-                ["Sales & Revenue", <ChartNoAxesCombined key="sales" className="h-4 w-4" />],
-              ] as [string, React.ReactNode][]
-            ).map(([label, icon]) => (
-              <button key={label} type="button" onClick={label === "QR Code" ? () => void router.goToQrCode() : label === "Sales & Revenue" ? () => void router.goToSales() : undefined} className={`flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-[11px] font-bold ${(router.pathname === router.routes.QR_CODE && label === "QR Code") || (router.pathname === router.routes.SALES && label === "Sales & Revenue") ? "bg-[#0084FF] text-white" : "text-[#667085] hover:bg-[#F4F7FB]"}`}>
-                {icon}<span>{label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="pt-3">
-            <p className="px-3 pb-2 text-[9px] font-bold uppercase text-[#A5ADBA]">Staff &amp; Settings</p>
-            <button type="button" onClick={() => void router.goToStaff()} className={`flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-[11px] font-bold ${router.pathname === router.routes.STAFF ? "bg-[#0084FF] text-white" : "text-[#667085] hover:bg-[#F4F7FB]"}`}><Users className="h-4 w-4" /><span>Staff</span></button>
-            <button type="button" onClick={() => void router.goToSettings()} className={`flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-[11px] font-bold ${router.pathname === router.routes.SETTINGS ? "bg-[#0084FF] text-white" : "text-[#667085] hover:bg-[#F4F7FB]"}`}><Settings className="h-4 w-4" /><span>Settings</span></button>
-          </div>
-        </nav>
+        {/* Navigation Container */}
+        <div className="mt-14 flex flex-1 flex-col justify-between rounded-2xl bg-[#EFF5FB] p-3">
+          <nav className="space-y-1.5">
+            {navItems.map((item) => {
+              const isActive = router.pathname === item.path;
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={item.onClick}
+                  className={`flex h-9 w-full items-center gap-3 rounded-lg px-3 text-[14px] font-semibold transition-colors ${
+                    isActive
+                      ? "bg-[#0B84F3] text-white shadow-xs"
+                      : "text-[#344054] hover:bg-white/60"
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-        <div className="m-3 rounded-lg bg-[#0A63C9] p-3 text-white">
-          <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/15"><CircleHelp className="h-4 w-4" /></div>
-          <p className="text-[10px] font-bold">Need Help</p>
-          <p className="mt-1 text-[8px] leading-4 text-white/75">Questions or concerns? Need a hand?</p>
-          <button type="button" className="mt-2 h-7 w-full rounded-md bg-white text-[9px] font-bold text-[#0A63C9]">Upgrade Plan</button>
+          {/* Bottom Support & Upgrade Card */}
+          <div className="mt-8 space-y-3">
+            <button
+              type="button"
+              onClick={() => handleSupportModal()}
+              className="flex w-full items-center gap-2.5 px-2 text-[14px] font-semibold text-[#344054] hover:text-[#0B84F3]"
+            >
+              <Headphones className="h-4 w-4 text-[#475467]" />
+              <span>Customer Support</span>
+            </button>
+
+            <div className="rounded-xl bg-[#005BB5] p-3.5 text-white">
+              <div className="flex items-center gap-1.5">
+                <Gem className="h-4 w-4 text-white" />
+                <span className="text-[14px] font-bold">Pro Plan</span>
+              </div>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-white/80">
+                Your free trial ends in 14 days
+              </p>
+              <button
+                type="button"
+                className="mt-3 h-7 w-full rounded-md bg-[#0B84F3] text-[12px] font-bold text-white transition hover:bg-[#1992ff]"
+              >
+                Upgrade Plan
+              </button>
+            </div>
+          </div>
         </div>
       </aside>
 
+      {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
-        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-[#E8EDF4] bg-white px-4 md:px-6">
-          <h1 className="text-[15px] font-extrabold text-[#202A3A]">{title}</h1>
-          <div className="flex items-center gap-3">
-            <label className="hidden h-8 w-[230px] items-center gap-2 rounded-md border border-[#E8EDF4] bg-white px-3 lg:flex">
-              <Search className="h-3.5 w-3.5 text-[#A5ADBA]" />
-              <input className="min-w-0 flex-1 text-[10px] outline-none" placeholder="Search Menu, orders and settings" />
-              <span className="text-[#B1B7C2]">⌘</span>
-            </label>
-            <button type="button" className="relative flex h-8 w-8 items-center justify-center rounded-md border border-[#EDF0F4] text-[#667085]"><Bell className="h-4 w-4" /><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#0084FF]" /></button>
-            <button type="button" onClick={() => void router.goToProfile()} className="hidden items-center gap-2 sm:flex">
-              <div className="grid h-8 w-8 place-items-center rounded-full bg-[#C9D9EA] text-[10px] font-bold text-[#31556F]">RK</div>
-              <div className="text-left"><p className="text-[9px] font-bold text-[#344054]">Kolinde-Kodeboy</p><p className="text-[8px] text-[#98A2B3]">Manager</p></div>
+        {/* Top Header */}
+        <header className="flex flex-wrap items-center justify-between gap-4 bg-white px-5 pt-5 pb-3 md:px-7">
+          <div>
+            <h1 className="text-[24px] font-bold text-[#101828]">
+              {currentHeader.title}
+            </h1>
+            <p className="mt-0.5 text-[14px] text-[#98A2B3]">
+              {currentHeader.subtitle}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-4">
+            {searchable && <label className="flex h-9 w-44 lg:w-[260px] items-center gap-2 rounded-lg border border-[#EAECF0] bg-white px-3 lg:flex">
+              <Search className="h-3.5 w-3.5 text-[#98A2B3]" />
+              <input
+                type="search"
+                value={search}
+                onChange={e=>setSearch(e.target.value)}
+                placeholder={router.pathname===router.routes.MENU?"Search menu":"Search orders"}
+                className="min-w-0 flex-1 text-[14px] text-[#344054] placeholder:text-[#98A2B3] outline-none"
+              />
+            </label>}
+
+            <button
+              type="button"
+              aria-label="View orders"
+              onClick={() => void router.goToOrders()}
+              className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
+            >
+              <Bell className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void router.goToProfile()}
+              className="flex items-center gap-2.5 text-right"
+            >
+              <div className="hidden sm:block">
+                <p className="text-[16px] font-bold text-[#1D2939]">
+                  Kehinde Keahnney
+                </p>
+                <p className="text-[13px] text-[#98A2B3]">Manager</p>
+              </div>
+              <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#1D2939] text-[11px] font-bold text-white">
+                KK
+              </div>
+              <ChevronDown className="h-3.5 w-3.5 text-[#667085]" />
             </button>
           </div>
         </header>
-        <main className="w-full flex-1 p-4 md:p-5">{children}</main>
+
+        <main className="w-full flex-1 px-5 py-3 md:px-7"><ManagerSearch.Provider value={search.trim().toLowerCase()}>{children}</ManagerSearch.Provider></main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 border-t border-[#E8EDF4] bg-white md:hidden">
-        {navItems.map((item: NavItem): React.ReactElement => {
+      <CustomerSupportModal isOpen={supportModal} onClose={handleSupportModal} onSubmit={() => console.log("Customer Support Modal submitted")} />
+
+      {/* Mobile Bottom Nav */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 border-t border-[#EAECF0] bg-white md:hidden">
+        {mobileNavItems.map((item) => {
           const isActive = router.pathname === item.path;
           return (
-            <button key={item.path} type="button" onClick={item.onClick} className={`flex flex-col items-center justify-center gap-1 text-[10px] font-bold ${isActive ? "text-[#0084FF]" : "text-[#98A2B3]"}`}>
-              {item.icon}<span>{item.label}</span>
+            <button
+              key={item.path}
+              type="button"
+              onClick={item.onClick}
+              className={`flex flex-col items-center justify-center gap-1 text-[10px] font-bold ${
+                isActive ? "text-[#0B84F3]" : "text-[#98A2B3]"
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
             </button>
           );
         })}

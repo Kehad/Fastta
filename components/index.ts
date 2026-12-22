@@ -7,3 +7,4 @@ export * from "./ui/Modal";
 export * from "./ui/Text";
 export * from "./ui/Select";
 export * from "./ui/Input";
+export * from "./ui/DataTable";

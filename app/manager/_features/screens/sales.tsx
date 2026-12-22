@@ -1,64 +1,403 @@
 "use client";
 
-import React from "react";
-import { Ellipsis } from "lucide-react";
+import React, { useState } from "react";
+import { ChevronDown, Utensils } from "lucide-react";
+import { TrendChartCard } from "../components/TrendChartCard";
+
+type PeriodOption = "Today" | "This week" | "This month";
+type RangeOption = "Past month" | "Past 3 months" | "Past year";
+
+interface MetricCard {
+  id: string;
+  label: string;
+  value: string;
+  trend: string;
+  defaultPeriod: PeriodOption;
+}
+
+const METRICS: MetricCard[] = [
+  {
+    id: "revenue",
+    label: "Revenue",
+    value: "₦124,000",
+    trend: "-5.2%",
+    defaultPeriod: "Today",
+  },
+  {
+    id: "orders",
+    label: "Total orders",
+    value: "420",
+    trend: "+12.4%",
+    defaultPeriod: "Today",
+  },
+  {
+    id: "delivery",
+    label: "Order delivery time",
+    value: "14mins",
+    trend: "-3.9%",
+    defaultPeriod: "Today",
+  },
+  {
+    id: "aov",
+    label: "Average order value",
+    value: "₦4,200",
+    trend: "+12.4%",
+    defaultPeriod: "Today",
+  },
+  {
+    id: "completion",
+    label: "Order Completion rate",
+    value: "96.0%",
+    trend: "+12.4%",
+    defaultPeriod: "Today",
+  },
+];
+
+const X_TICKS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30];
+
+const REVENUE_POINTS = [
+  [0, 122],
+  [25, 92],
+  [52, 74],
+  [78, 92],
+  [105, 72],
+  [132, 71],
+  [158, 67],
+  [185, 58],
+  [212, 65],
+  [238, 56],
+  [265, 65],
+  [292, 44],
+  [318, 60],
+  [345, 55],
+  [372, 54],
+  [398, 36],
+  [425, 36],
+  [452, 45],
+  [478, 34],
+  [505, 42],
+  [532, 22],
+  [558, 39],
+  [585, 22],
+  [600, 34],
+];
+
+const SALES_POINTS = [
+  [0, 120],
+  [25, 86],
+  [52, 66],
+  [78, 79],
+  [105, 64],
+  [132, 64],
+  [158, 61],
+  [185, 50],
+  [212, 63],
+  [238, 52],
+  [265, 52],
+  [292, 34],
+  [318, 49],
+  [345, 48],
+  [372, 49],
+  [398, 32],
+  [425, 32],
+  [452, 43],
+  [478, 19],
+  [505, 29],
+  [532, 15],
+  [558, 33],
+  [585, 16],
+  [600, 27],
+];
+
+const BREAKDOWN_LEGEND = [
+  { label: "Rice & Mains", color: "#0084FF" },
+  { label: "Sides", color: "#C26D00" },
+  { label: "Swallow", color: "#E61E7A" },
+  { label: "Drinks", color: "#F8DEC8" },
+  { label: "Pastries", color: "#1B2559" },
+  { label: "Grills", color: "#B8C7FF" },
+];
+
+const INSIGHTS = [
+  {
+    id: "rev",
+    iconBg: "bg-[#E6F7EE]",
+    iconColor: "text-[#16A36A]",
+    content: (
+      <>
+        <span className="font-semibold text-[#111827]">
+          Your revenue increased
+        </span>{" "}
+        by 12.5% compared to the previous period.
+      </>
+    ),
+  },
+  {
+    id: "item",
+    iconBg: "bg-[#FEF3E2]",
+    iconColor: "text-[#F59E0B]",
+    content: (
+      <>
+        <span className="font-semibold text-[#111827]">Jollof Rice</span>{" "}
+        generated 32% of your total menu revenue.
+      </>
+    ),
+  },
+  {
+    id: "peak",
+    iconBg: "bg-[#E8EDFF]",
+    iconColor: "text-[#4F6EF7]",
+    content: (
+      <>
+        <span className="font-semibold text-[#111827]">12 PM -2 Pm</span> is
+        your business ordering period.
+      </>
+    ),
+  },
+];
+
+function buildAreaPath(points: number[][], height: number): string {
+  const line = points
+    .map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`)
+    .join(" ");
+  const lastX = points[points.length - 1][0];
+  return `${line} L ${lastX} ${height} L 0 ${height} Z`;
+}
+
+function buildLinePath(points: number[][]): string {
+  return points
+    .map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`)
+    .join(" ");
+}
 
 export default function ManagerSalesPage(): React.ReactElement {
-  const metrics = [
-    ["Revenue", "₦124,000", "-5.2%"],
-    ["Total orders", "420", "-1.7%"],
-    ["Avg completion time", "14mins", "-3.8%"],
-    ["Avg order value", "₦4,200", "+2.4%"],
-  ];
+  const [periods, setPeriods] = useState<Record<string, PeriodOption>>({
+    revenue: "Today",
+    orders: "Today",
+    delivery: "Today",
+    aov: "Today",
+    completion: "Today",
+  });
+  const [revenueRange, setRevenueRange] = useState<RangeOption>("Past month");
+  const [salesRange, setSalesRange] = useState<RangeOption>("Past month");
+
+  const cyclePeriod = (id: string): void => {
+    const order: PeriodOption[] = ["Today", "This week", "This month"];
+    setPeriods((prev) => {
+      const next = order[(order.indexOf(prev[id]) + 1) % order.length];
+      return { ...prev, [id]: next };
+    });
+  };
+
+  const cycleRange = (current: RangeOption): RangeOption => {
+    const order: RangeOption[] = ["Past month", "Past 3 months", "Past year"];
+    return order[(order.indexOf(current) + 1) % order.length];
+  };
+
+  const revActive = REVENUE_POINTS[15];
+  const salesActive = SALES_POINTS[11];
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {metrics.map(([label, value, trend]) => (
-          <div key={label} className="min-h-[88px] rounded-lg border border-[#EDF0F4] bg-white p-3">
-            <div className="flex items-start justify-between"><Ellipsis className="h-3.5 w-3.5 text-[#B2BAC7]" /><span className={`text-[7px] font-bold ${trend.startsWith("-") ? "text-[#F24A73]" : "text-[#169B61]"}`}>{trend}</span></div>
-            <p className="mt-4 text-[9px] font-bold text-[#667085]">{label}</p>
-            <div className="mt-2 flex items-end justify-between"><p className="text-[15px] font-black text-[#344054]">{value}</p><span className="text-[7px] text-[#98A2B3]">Today⌄</span></div>
-          </div>
-        ))}
-      </div>
+    <div className="space-y-4 bg-[#FAFAFB] p-1 text-[#111827]">
+      {/* Row 1: 5 KPI Cards */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+        {METRICS.map((metric) => {
+          const isNegative = metric.trend.startsWith("-");
+          return (
+            <div
+              key={metric.id}
+              className="flex min-h-[124px] flex-col justify-between rounded-xl border border-[#ECEFF3] bg-white p-4"
+            >
+              <div className="flex items-start justify-between">
+                <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#EAF4FF] text-[#0084FF]">
+                  <Utensils className="h-4 w-4" />
+                </div>
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[14px] font-semibold ${
+                    isNegative
+                      ? "bg-[#FDECEC] text-[#EF4444]"
+                      : "bg-[#E6F7EE] text-[#16A36A]"
+                  }`}
+                >
+                  {metric.trend}
+                </span>
+              </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        {["Revenue", "Orders"].map((title) => (
-          <section key={title} className="rounded-lg border border-[#EDF0F4] bg-white p-3">
-            <div className="flex items-center justify-between"><h2 className="text-[9px] font-extrabold text-[#344054]">{title} Trend</h2><button type="button" className="h-6 rounded-md border border-[#E7EBF0] px-2 text-[7px] text-[#667085]">Daily⌄</button></div>
-            <div className="mt-3 h-20 border-b border-l border-dashed border-[#E5EAF0]">
-              <svg viewBox="0 0 300 80" className="h-full w-full" preserveAspectRatio="none" aria-label={`${title} trend chart`}>
-                <polyline points="0,58 18,48 36,55 54,44 72,50 90,36 108,42 126,28 144,34 162,25 180,31 198,20 216,26 234,17 252,24 270,12 300,18" fill="none" stroke="#0084FF" strokeWidth="2" />
-                <polyline points="0,68 18,62 36,64 54,58 72,60 90,52 108,55 126,46 144,50 162,43 180,47 198,38 216,42 234,35 252,40 270,32 300,36" fill="none" stroke="#86C8F8" strokeWidth="1.5" />
-              </svg>
+              <div className="mt-4">
+                <p className="text-[14px] font-medium text-[#374151]">
+                  {metric.label}
+                </p>
+                <div className="mt-1 flex items-baseline justify-between gap-2">
+                  <p className="text-[24px] font-bold tracking-tight text-[#111827]">
+                    {metric.value}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => cyclePeriod(metric.id)}
+                    className="inline-flex items-center gap-1 text-[13px] font-medium text-[#6B7280] hover:text-[#111827]"
+                  >
+                    <span>{periods[metric.id]}</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="mt-2 flex justify-between text-[7px] text-[#98A2B3]"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
-          </section>
-        ))}
+          );
+        })}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[220px_1fr_220px]">
-        <section className="rounded-lg border border-[#EDF0F4] bg-white p-3">
-          <h2 className="text-[9px] font-extrabold text-[#344054]">Daily Breakdown</h2>
-          <p className="mt-1 text-[7px] text-[#98A2B3]">Revenue distribution across meal periods</p>
-          <div className="mt-3 flex items-center justify-center">
-            <div className="grid h-24 w-24 place-items-center rounded-full border-[14px] border-[#0084FF] border-r-[#F24A73] border-b-[#16A36A]"><div className="text-center"><p className="text-[12px] font-black text-[#344054]">₦124k</p><p className="text-[7px] text-[#98A2B3]">Total sales</p></div></div>
+      {/* Row 2: Revenue & Sales Area Charts */}
+      <div className="grid gap-3.5 lg:grid-cols-2">
+        <TrendChartCard
+          title="Revenue"
+          subtitle="Amount generated over the past 30 days."
+          range={revenueRange}
+          onRangeClick={() => setRevenueRange((r) => cycleRange(r))}
+          yTicks={["1,5M", "1M", "500k", "0"]}
+          xTicks={X_TICKS}
+          points={REVENUE_POINTS}
+          activePoint={revActive}
+          tooltipValue="₦1,232,000"
+          yAxisWidth="34px"
+        />
+
+        <TrendChartCard
+          title="Sales"
+          subtitle="Orders made in the past 30 days"
+          range={salesRange}
+          onRangeClick={() => setSalesRange((r) => cycleRange(r))}
+          yTicks={["10k", "5k", "2.5k", "0"]}
+          xTicks={X_TICKS}
+          points={SALES_POINTS}
+          activePoint={salesActive}
+          tooltipValue="3642"
+          yAxisWidth="28px"
+        />
+      </div>
+
+      {/* Row 3: Sales Breakdown, Revenue (empty card), Insights */}
+      <div className="grid gap-3.5 lg:grid-cols-[400px_minmax(0,1fr)_400px]">
+        {/* Sales Breakdown Donut */}
+        <section className="rounded-xl border border-[#ECEFF3] bg-white p-4">
+          <h2 className="text-[13px] font-bold text-[#111827]">
+            Sales Breakdown
+          </h2>
+          <p className="mt-0.5 text-[11px] text-[#6B7280]">
+            Amount generated over the past 30 days.
+          </p>
+
+          <div className="mt-5 flex items-center gap-6">
+            <div className="relative h-32 w-32 shrink-0">
+              <svg
+                viewBox="0 0 120 120"
+                className="h-full w-full -rotate-90"
+                aria-label="Sales breakdown donut"
+              >
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="#0084FF"
+                  strokeWidth="18"
+                  strokeDasharray="72 289"
+                  strokeDashoffset="0"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="#C26D00"
+                  strokeWidth="18"
+                  strokeDasharray="46 289"
+                  strokeDashoffset="-72"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="#E61E7A"
+                  strokeWidth="18"
+                  strokeDasharray="44 289"
+                  strokeDashoffset="-118"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="#1B2559"
+                  strokeWidth="18"
+                  strokeDasharray="58 289"
+                  strokeDashoffset="-162"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="#B8C7FF"
+                  strokeWidth="18"
+                  strokeDasharray="62 289"
+                  strokeDashoffset="-220"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="#F8DEC8"
+                  strokeWidth="18"
+                  strokeDasharray="7 289"
+                  strokeDashoffset="-282"
+                />
+              </svg>
+              <div className="pointer-events-none absolute inset-0 grid place-items-center">
+                <span className="text-[20px] font-extrabold text-[#111827]">
+                  ₦124k
+                </span>
+              </div>
+            </div>
+
+            <ul className="space-y-1.5 text-[11px] text-[#4B5563]">
+              {BREAKDOWN_LEGEND.map((entry) => (
+                <li key={entry.label} className="flex items-center gap-2">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: entry.color }}
+                  />
+                  <span>{entry.label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="mt-3 space-y-1 text-[7px] text-[#667085]"><p>Breakfast <span className="float-right">₦32k</span></p><p>Lunch <span className="float-right">₦54k</span></p><p>Dinner <span className="float-right">₦38k</span></p></div>
         </section>
 
-        <section className="rounded-lg border border-[#EDF0F4] bg-white p-3">
-          <h2 className="text-[9px] font-extrabold text-[#344054]">Revenue</h2>
-          <p className="mt-1 text-[7px] text-[#98A2B3]">Overview of revenue across payment channels</p>
-          <div className="mt-5 grid h-24 place-items-center rounded-md border border-dashed border-[#E7EBF0] text-[8px] text-[#98A2B3]">Payment channel chart</div>
+        {/* Revenue (blank card matching screenshot) */}
+        <section className="min-h-[210px] rounded-xl border border-[#ECEFF3] bg-white p-4">
+          <h2 className="text-[13px] font-bold text-[#111827]">Revenue</h2>
+          <p className="mt-0.5 text-[11px] text-[#6B7280]">
+            Amount generated over the past 30 days.
+          </p>
         </section>
 
-        <section className="rounded-lg border border-[#EDF0F4] bg-white p-3">
-          <h2 className="text-[9px] font-extrabold text-[#344054]">Insights</h2>
-          <div className="mt-3 space-y-2">
-            {["Peak hour: 12pm–2pm", "Top revenue: Jollof Rice", "Completion time improved"].map((item) => (
-              <div key={item} className="rounded-md border border-[#EDF0F4] p-2"><p className="text-[8px] font-bold text-[#344054]">{item}</p></div>
+        {/* Insights */}
+        <section className="rounded-xl border border-[#ECEFF3] bg-white p-4">
+          <h2 className="text-[13px] font-bold text-[#111827]">Insights</h2>
+          <div className="mt-4 space-y-3.5">
+            {INSIGHTS.map((insight) => (
+              <div key={insight.id} className="flex items-start gap-3">
+                <div
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${insight.iconBg} ${insight.iconColor}`}
+                >
+                  <Utensils className="h-4 w-4" />
+                </div>
+                <p className="text-[11.5px] leading-4 text-[#4B5563]">
+                  {insight.content}
+                </p>
+              </div>
             ))}
           </div>
         </section>
