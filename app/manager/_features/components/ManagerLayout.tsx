@@ -17,6 +17,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import CustomerSupportModal from "./modals/CustomerSupport";
+import logo from "@/public/full-icon.png"
+import Image from "next/image";
 
 export interface ManagerLayoutProps {
   children: React.ReactNode;
@@ -135,14 +137,7 @@ export function ManagerLayout({ children }: ManagerLayoutProps): React.ReactElem
       <aside className="hidden w-[250px] shrink-0 flex-col bg-white px-4 py-5 md:flex">
         {/* Brand Logo */}
         <div className="flex items-center gap-2 px-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0B84F3] text-white">
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current">
-              <path d="M16 4h3v2h-2v12h-2V6a2 2 0 0 1 1-2zm-5 3h3v2h-2v9h-2V9a2 2 0 0 1 1-2zm-5 3h3v2H7v6H5v-6a2 2 0 0 1 1-2z" />
-            </svg>
-          </div>
-          <span className="text-[20px] font-black tracking-tight text-[#1D2939]">
-            fastta
-          </span>
+          <Image src={logo} alt="Fastta Logo" width={100} height={100} />
         </div>
 
         {/* Navigation Container */}

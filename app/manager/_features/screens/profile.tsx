@@ -28,28 +28,28 @@ export default function ManagerProfilePage(): React.ReactElement {
           </button>
         </div>
 
-        <label className="mt-3 block text-[13px] font-bold text-[#667085]">
+        <label className="mt-3 block text-[13px] font-bold text-[#000]">
           Full Name
           <input
             className="mt-1 h-8 w-full rounded-md border border-[#E7EBF0] px-2 text-[14px] outline-none"
             placeholder="Temi Tiami"
           />
         </label>
-        <label className="mt-3 block text-[13px] font-bold text-[#667085]">
+        <label className="mt-3 block text-[13px] font-bold text-[#000]">
           Email Address
           <input
             className="mt-1 h-8 w-full rounded-md border border-[#E7EBF0] px-2 text-[14px] outline-none"
             placeholder="e.g. temitemi@gmail.com"
           />
         </label>
-        <label className="mt-3 block text-[13px] font-bold text-[#667085]">
+        <label className="mt-3 block text-[13px] font-bold text-[#000]">
           Phone number
           <input
             className="mt-1 h-8 w-full rounded-md border border-[#E7EBF0] px-2 text-[14px] outline-none"
             placeholder="0909090122"
           />
         </label>
-        <label className="mt-3 block text-[13px] font-bold text-[#667085]">
+        <label className="mt-3 block text-[13px] font-bold text-[#000]">
           Password
           <input
             type="password"
@@ -57,7 +57,7 @@ export default function ManagerProfilePage(): React.ReactElement {
             placeholder="********"
           />
         </label>
-        <label className="mt-3 block text-[13px] font-bold text-[#667085]">
+        <label className="mt-3 block text-[13px] font-bold text-[#000]">
           Confirm Password
           <input
             type="password"
